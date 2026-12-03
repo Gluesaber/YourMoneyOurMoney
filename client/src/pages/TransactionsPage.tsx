@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   buildTransactionQueryString,
+  exportTransactionsCsvUrl,
   getAccounts,
   getTransactionList,
   type Transaction,
@@ -47,7 +48,9 @@ export function TransactionsPage() {
   const types = accountTypesOf(accounts);
 
   const transactions = rows;
+  const isLoading = !transactions && !error;
   const hasActiveFilters = queryString.length > 0;
+  const exportCsvHref = exportTransactionsCsvUrl(filters);
 
   function updateFilters(next: TransactionFilters) {
     setSearchParams(new URLSearchParams(buildTransactionQueryString(next)));
@@ -69,9 +72,21 @@ export function TransactionsPage() {
     <section>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h1 className="h3 mb-0">History</h1>
-        <Link to="/dashboard" className="btn btn-outline-secondary btn-sm">
-          Back to the dashboard
-        </Link>
+        <div className="d-flex flex-wrap gap-2">
+          <a
+            href={exportCsvHref}
+            download
+            className={`btn btn-outline-primary btn-sm${isLoading ? " disabled" : ""}`}
+            aria-disabled={isLoading ? "true" : undefined}
+            tabIndex={isLoading ? -1 : undefined}
+            onClick={isLoading ? (e) => e.preventDefault() : undefined}
+          >
+            Export CSV
+          </a>
+          <Link to="/dashboard" className="btn btn-outline-secondary btn-sm">
+            Back to the dashboard
+          </Link>
+        </div>
       </div>
       <TransactionFilterBar
         filters={filters}

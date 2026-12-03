@@ -243,3 +243,13 @@ export function getCategoryBreakdown(
   const q = new URLSearchParams({ startDate, endDate, type });
   return api<CategoryBreakdown>(`/api/reports/category-breakdown?${q}`);
 }
+
+// F-13 Data export — docs/sprints/sprint-3/F-13-export.md §3, §5.
+export function exportTransactionsCsvUrl(filters: TransactionFilters = {}): string {
+  const qs = buildTransactionQueryString(filters);
+  return qs ? `/api/export/transactions.csv?${qs}` : "/api/export/transactions.csv";
+}
+
+export function exportBackupJsonUrl(): string {
+  return "/api/export/backup.json";
+}
