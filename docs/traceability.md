@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.13.0  
 > **Date:** 2026-12-03  
-> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; Sprint 3 F-13 (#86) implemented (unit & UI verified locally, API/E2E pending DB/CI); F-14 specified, not implemented  
+> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; Sprint 3 F-13 (#86) implemented; Sprint 3 F-14 (#87) implemented (unit & UI verified locally, API/E2E pending DB/CI)  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
 This document traces requirements → features → sprints → acceptance criteria → tests → results. Acceptance criteria
@@ -116,6 +116,15 @@ verified locally without DB/Docker: server unit tests 13 / 13 files (154 / 154, 
 client 20 / 20 files (124 / 124, incl. T-EXP-UI-01), lint · format · types · server/client builds clean; DB-backed API
 tests (`T-EXP-API-01..04`, `T-ADM-API-04`) and Playwright E2E (`T-EXP-E2E-01`) await PostgreSQL / CI.
 
+**Sprint 3 F-14 (S3-05 #87, 2026-12-03)** on `Issue-S3-05` (contract v0.2 from #89, RED `0f5e166`, base
+`Sprint-3/staging` @ `fb847e4`, GREEN `dcca08a`): `POST /api/auth/change-password`, `server/src/services/sessions.ts`
+(`revokeOtherSessions`), `INVALID_CURRENT_PASSWORD` (`errors.ts`), `GET /api/auth/me` (`sessionStartedAt`,
+`sessionExpiresAt`), and `/profile` (`ProfilePage.tsx`, `Layout.tsx` nav link, `RequireAuth` for both `USER` and
+`ADMIN`). RED: `client/test/profile.test.tsx` failed 3 / 3 (`/profile` rendered Not found). GREEN verified locally
+without DB/Docker: server unit tests 13 / 13 files (154 / 154), client 21 / 21 files (128 / 128, incl. `T-PROF-UI-01`),
+lint · format · types · server/client builds clean; DB-backed API tests (`T-PROF-API-01..05`, `T-PROF-SEC-01`,
+revised `T-AUTH-API-03`, `T-AUTH-SEC-01`, `T-ADM-API-04`) and Playwright E2E (`T-PROF-E2E-01`) await PostgreSQL / CI.
+
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
 Result column: **Pass** = automated tests passing in the run above; **Planned** = not yet implemented.
@@ -138,8 +147,8 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **FR-AUTH-03** | Retrieve current user profile (`/api/auth/me`) | — | F-01 | 1 | AC-AUTH-05 | T-AUTH-API-03 | **Pass** |
 | **FR-AUTH-04** | Continuous session check on enabled status | BR-06 | F-01 | 1 | AC-AUTH-06 | T-AUTH-UNIT-01, T-AUTH-API-04, T-AUTH-UI-01, T-ADM-API-04 | **Pass** |
 | **FR-AUTH-05** | Session expiration 24 h after login (`loginAt` + `rolling: false`) | — | F-01 | 1 | AC-AUTH-07 | T-AUTH-UNIT-01, T-AUTH-UNIT-02, T-AUTH-API-03 | **Pass** |
-| **FR-AUTH-06** | Credential protection & bcrypt password hashing | — | F-01, F-14 | 1 / 3 | AC-AUTH-08; AC-PROF-01..03 (Sprint 3) | T-AUTH-UNIT-03, T-AUTH-SEC-01; T-PROF-API-01..02 (Sprint 3) | **Pass** (Sprint 1 part) |
-| **FR-AUTH-07** | Self-service password modification [Added by Team] | BR-06 | F-14 | 3 | AC-PROF-01..03 | T-PROF-API-01..02 | Planned |
+| **FR-AUTH-06** | Credential protection & bcrypt password hashing | — | F-01, F-14 | 1 / 3 | AC-AUTH-08; AC-PROF-05 (Sprint 3) | T-AUTH-UNIT-03, T-AUTH-SEC-01; T-PROF-SEC-01 (Sprint 3) | **Pass** (Sprint 1; Sprint 3 pending DB/CI, S3-05 #87) |
+| **FR-AUTH-07** | Self-service password modification [Added by Team] | BR-06 | F-14 | 3 | AC-PROF-01..06 | T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-UI-01, T-PROF-E2E-01 | UI **Pass** locally; API/E2E pending DB/CI (S3-05, #87) |
 | **FR-ADM-01** | Admin listing of all users (no financial data) | BR-05 | F-02 | 1 | AC-ADM-01, AC-ADM-02 | T-ADM-API-01, T-ADM-UI-01, T-ADM-E2E-01 | **Pass** |
 | **FR-ADM-02** | Admin toggle of user active/disabled status | BR-06, BR-07 | F-02 | 1 | AC-ADM-03 | T-ADM-API-02, T-ADM-UI-01, T-ADM-E2E-02 | **Pass** |
 | **FR-ADM-03** | Prevent administrator self-disablement | BR-07 | F-02 | 1 | AC-ADM-04 | T-ADM-UNIT-01, T-ADM-API-03, T-ADM-UI-01, T-ADM-E2E-01 | **Pass** |
@@ -189,8 +198,8 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **F-10** | Favorite & Duplicate Transactions | 2 | Track A (Jirawat) | FR-TX-07, FR-TX-08 | BR-04, BR-05, BR-13 | AC-FAV-01..06 | T-FAV-API-01..03, T-FAV-UNIT-01, T-FAV-UI-01..03, T-FAV-E2E-01, T-ADM-API-04 | **Pass** (S2-06, #71; full run at `a8d6b06`, S2-07) |
 | **F-11** | Financial Reports & Periodic Spending Summaries | 3 | Track B (Harit) | FR-SUM-04 | BR-03, BR-04, BR-05, BR-08 | AC-REP-01..05 | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01 | **Pass** (S3-02, #84) |
 | **F-12** | Transaction Editing, Voiding & Audit Corrections | 3 | Track B (Harit) | FR-TX-10, FR-TX-01, FR-TX-02, FR-TX-05 | BR-01, BR-02, BR-04, BR-11, BR-13, BR-14, BR-16, BR-17 | AC-VOID-01..06 | T-VOID-UNIT-01, T-VOID-API-01..06, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01 | **Pass** (S3-03, #85) |
-| **F-13** | Data Export (CSV & JSON) [Added by Team] | 3 | Track A (Jirawat) | FR-HST-04 | BR-03, BR-04 | AC-EXP-01..03 | T-EXP-API-01..02 | Planned |
-| **F-14** | User Profile & Security Settings [Added by Team] | 3 | Track A (Jirawat) | FR-AUTH-07, FR-AUTH-06 | BR-06 | AC-PROF-01..03 | T-PROF-API-01..02 | Planned |
+| **F-13** | Data Export (CSV & JSON) [Added by Team] | 3 | Track A (Jirawat) | FR-HST-04 | BR-03, BR-04, BR-05, BR-17 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..04, T-EXP-UI-01, T-EXP-E2E-01 | **Pass** (S3-04, #86) |
+| **F-14** | User Profile & Security Settings [Added by Team] | 3 | Track A (Jirawat) | FR-AUTH-07, FR-AUTH-06 | BR-06 | AC-PROF-01..06 | T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-UI-01, T-PROF-E2E-01 | UI **Pass** locally; API/E2E pending DB/CI (S3-05, #87) |
 
 ---
 
@@ -250,7 +259,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | Ref | Topic | Classification | Mapped Specification | Sprint / Justification | Evidence |
 |---|---|---|---|---|---|
 | **T7-TEAM-01** | Data export (CSV, JSON) | Team Addition | FR-HST-04, F-13 | Sprint 3 (DL-09) | T-EXP-UNIT-01..03, T-EXP-UI-01 (**Pass** locally); T-EXP-API-01..04, T-EXP-E2E-01 (pending DB/CI, S3-04 #86) |
-| **T7-TEAM-02** | Self-service password change | Team Addition | FR-AUTH-07, F-14 | Sprint 3 (DL-09) | T-PROF-API-01..02 (Planned) |
+| **T7-TEAM-02** | Self-service password change | Team Addition | FR-AUTH-07, F-14 | Sprint 3 (DL-09) | T-PROF-UI-01 (**Pass** locally); T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-E2E-01 (pending DB/CI, S3-05 #87) |
 | **T7-TEAM-03** | Visual spending charts in F-11 | Team Addition | FR-SUM-04, F-11 | Sprint 3 (DL-09) | T-REP-UI-01, T-REP-E2E-01 (**Pass**, S3-02 #84) |
 | **T7-TEAM-04** | Receipt photo uploads | Scope Boundary | SRS §2.2 Exclusion 4 | Excluded (DL-08) | N/A |
 | **T7-TEAM-05** | Multi-currency | Scope Boundary | SRS §2.2 Exclusion 5 | Excluded (THB satang only) | N/A |
@@ -339,3 +348,6 @@ owners and dates in `docs/sprints/plan.md` §6.
 | T-EXP-API-01..04 (F-13) | `server/test/api/export.api.test.ts` (export routes also in `server/test/api/access.api.test.ts`) |
 | T-EXP-UI-01 (F-13) | `client/test/history.test.tsx`, `client/test/dashboard.test.tsx` |
 | T-EXP-E2E-01 (F-13) | `e2e/export.spec.ts` |
+| T-PROF-API-01..05, T-PROF-SEC-01 (F-14) | `server/test/api/profile.api.test.ts` (change-password also in `server/test/api/access.api.test.ts`) |
+| T-PROF-UI-01 (F-14) | `client/test/profile.test.tsx` |
+| T-PROF-E2E-01 (F-14) | `e2e/profile-password.spec.ts` |
