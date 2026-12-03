@@ -34,6 +34,7 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
         q: "  dinner  ",
         sort: "amount_asc",
         favorite: "true",
+        includeVoided: "true",
         futureFlag: "ignored",
       }),
     ).toEqual({
@@ -44,6 +45,7 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
       q: "dinner",
       sort: "amount_asc",
       favorite: true,
+      includeVoided: true,
     });
   });
 
@@ -60,6 +62,8 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
     ["invalid favorite=yes", { favorite: "yes" }],
     ["invalid favorite=false", { favorite: "false" }],
     ["empty favorite", { favorite: "" }],
+    ["invalid includeVoided=yes", { includeVoided: "yes" }],
+    ["invalid includeVoided=false", { includeVoided: "false" }],
     ["q over 100 chars", { q: "a".repeat(101) }],
     ["duplicate array param", { kind: ["PAYMENT", "RECEIVE"] }],
   ])("parseTransactionQuery rejects %s with ZodError", (_label, raw) => {
@@ -67,16 +71,22 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
   });
 
   it("toWhere always scopes to userId and builds combined filters", () => {
-    expect(toWhere({ sort: "date_desc" }, 42)).toEqual({ userId: 42 });
-    expect(toWhere({ favorite: true, sort: "date_desc" }, 42)).toEqual({ userId: 42, isFavorite: true });
+    expect(toWhere({ sort: "date_desc" }, 42)).toEqual({ userId: 42, voidedAt: null });
+    expect(toWhere({ favorite: true, sort: "date_desc" }, 42)).toEqual({
+      userId: 42,
+      voidedAt: null,
+      isFavorite: true,
+    });
 
     expect(toWhere({ startDate: "2026-11-01", sort: "date_desc" }, 42)).toEqual({
       userId: 42,
+      voidedAt: null,
       date: { gte: fromDateOnly("2026-11-01") },
     });
 
     expect(toWhere({ endDate: "2026-11-30", sort: "date_desc" }, 42)).toEqual({
       userId: 42,
+      voidedAt: null,
       date: { lte: fromDateOnly("2026-11-30") },
     });
 
@@ -94,11 +104,17 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
       ),
     ).toEqual({
       userId: 42,
+      voidedAt: null,
       date: { gte: fromDateOnly("2026-11-01"), lte: fromDateOnly("2026-11-30") },
       OR: [{ sourceAccountId: 2 }, { lines: { some: { accountId: 2 } } }],
       kind: "PAYMENT",
       note: { contains: "50\\% \\_off", mode: "insensitive" },
     });
+  });
+
+  it("F-12 R2 (BR-17): toWhere hides voided transactions unless includeVoided is set", () => {
+    expect(toWhere({ sort: "date_desc" }, 42)).toEqual({ userId: 42, voidedAt: null });
+    expect(toWhere({ includeVoided: true, sort: "date_desc" }, 42)).toEqual({ userId: 42 });
   });
 
   it.each<[TransactionSort, object[]]>([

@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.3.0  
 > **Date:** 2026-11-24  
-> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12…F-14 specified, not yet implemented  
+> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13, F-14 specified, not yet implemented  
 > **Product Scope:** Sprint 1, Sprint 2, and Sprint 3  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
@@ -25,7 +25,7 @@ This document provides a comprehensive inventory of all product features across 
 | **F-09** | Transaction Search, Filtering & Sorting | **Sprint 2** | Track A (Jirawat) | Implemented (S2-05, #70) | Date range filtering, account & kind filters, literal `q` search, sorting, URL state |
 | **F-10** | Favorite & Duplicate Transactions | **Sprint 2** | Track A (Jirawat) | Implemented (S2-06, #71) | Quick re-entry, star and view favorite transactions, duplicate draft dated today |
 | **F-11** | Financial Reports & Periodic Spending Summaries | **Sprint 3** | Track B (Harit) | Implemented (S3-02, #84) | Monthly income vs expense & category reports (brief), plus visual charts `[Added by Team]` (DL-09) |
-| **F-12** | Transaction Editing, Voiding & Audit Corrections | **Sprint 3** | Track B (Harit) | Specified (contract v0.2, #89); implementation pending (S3-03, #85) | Revise transaction notes/lines, void transactions with rollback |
+| **F-12** | Transaction Editing, Voiding & Audit Corrections | **Sprint 3** | Track B (Harit) | Implemented (S3-03, #85) | Revise transaction notes/lines, void transactions with rollback |
 | **F-13** | Data Export (CSV & JSON) [Added by Team] | **Sprint 3** | Track A (Jirawat) | Specified (contract v0.2, #89); implementation pending (S3-04, #86) | Export transaction ledgers and account statements (DL-09) |
 | **F-14** | User Profile & Security Settings [Added by Team] | **Sprint 3** | Track A (Jirawat) | Specified (contract v0.2, #89); implementation pending (S3-05, #87) | Self-service password change and session review (DL-09) |
 
@@ -273,20 +273,20 @@ This document provides a comprehensive inventory of all product features across 
 ### F-12: Transaction Editing, Voiding & Audit Corrections
 - **Target Sprint:** Sprint 3
 - **Track Owner:** Track B (Harit)
-- **Status:** Specified (contract `docs/sprints/sprint-3/F-12-edit-void.md` v0.2, #89); implementation pending (S3-03, #85)
+- **Status:** Implemented (S3-03, #85; contract `docs/sprints/sprint-3/F-12-edit-void.md` v0.3)
 - **User Story:**  
   *As a personal user, I want to edit mistakes in transaction notes/dates or void a wrongly entered transaction, so that my account balances stay accurate if I make an entry error.*
 - **Detailed Capabilities:**
-  - Update transaction date, note, and allocation lines (`PUT /api/transactions/:id`).
-  - Full atomic validation on edited lines (BR-01, BR-02, BR-09, BR-10, BR-11).
-  - Void/delete a transaction (`DELETE /api/transactions/:id`), immediately recalculating dynamic balances.
+  - Update transaction date, note, total, source and allocation lines, same kind (`PUT /api/transactions/:id`), validated exactly like a new transaction (BR-01, BR-02, BR-09, BR-10, BR-11, BR-14, BR-16).
+  - Void a transaction (`DELETE /api/transactions/:id`): it stays in history with `voidedAt` but leaves every balance, summary and report (BR-17); history shows it only with "Show voided" (`includeVoided=true`). A voided transaction cannot be edited, voided again or starred.
+  - An edit or void may not overdraw a Cash account (BR-14, using the ledger without the old version).
 - **Mapped FRs:** FR-TX-10, FR-TX-01, FR-TX-02, FR-TX-05.
-- **Mapped BRs:** BR-01, BR-02, BR-04, BR-11, BR-13.
+- **Mapped BRs:** BR-01, BR-02, BR-04, BR-11, BR-13, BR-14, BR-16, BR-17.
 - **API Endpoints:**
   - `PUT /api/transactions/:id`
   - `DELETE /api/transactions/:id`
-- **UI Components:** `EditTransactionModal`, `DeleteTransactionConfirmModal`.
-- **Dependencies:** F-04, F-05.
+- **UI Components:** `EditTransactionPage` (transaction form in edit mode, `/transactions/:id/edit`); Edit, Void and an inline void confirmation on `TransactionDetailPage`; "Voided" badge and "Show voided" filter on `TransactionsPage`.
+- **Dependencies:** F-04, F-05, F-06, F-09, F-10, L7-01 (BR-14).
 
 ---
 

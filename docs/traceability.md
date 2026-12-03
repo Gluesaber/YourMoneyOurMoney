@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Requirements Traceability Matrix
 
-> **Document Version:** 1.12.0  
-> **Date:** 2026-11-24  
-> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; F-12…F-14 specified, not implemented  
+> **Document Version:** 1.13.0  
+> **Date:** 2026-12-03  
+> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; F-13, F-14 specified, not implemented  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
 This document traces requirements → features → sprints → acceptance criteria → tests → results. Acceptance criteria
@@ -92,6 +92,19 @@ balance was always allowed, and T-FUND-API-04…06 guard preserved behaviour), c
 (they overdrew an empty Bank). Merged PR #92 (`25ab556`), released in PR #93 → `main` `65538ae`, deployed as
 `ymom-00010-2xp`, tag `v0.3.0-rc.1`; post-deploy checks passed 24 Nov 21:10–21:25 (`docs/labs/lab07/change-impact.md` §7).
 
+**Sprint 3 F-12 (S3-03 #85, 2026-12-03)** on `Issue-S3-03` (contract v0.2 from #89, RED tests `9ba253f`, base
+`Sprint-3/staging` @ `b09cc4b`, GREEN `6f52910`): `PUT` / `DELETE /api/transactions/:id`, migration
+`add_transaction_void_and_update` (`voidedAt`, `updatedAt`), `services/transactionWrite.ts` (shared POST/PUT/DELETE pipeline),
+`checkCashCorrection` (BR-14 on corrections), voided rows left out of balances, history (unless `includeVoided=true`) and
+reports (BR-17), edit page `/transactions/:id/edit`, Void with confirmation, "Show voided". RED: server 26 failed / 305
+passed (T-VOID-API-06 already passes: the unknown routes were 404 and the role checks already applied), client 6 failed /
+114 passed, E2E 1 failed / 13 passed. GREEN: server 331 / 331, client 120 / 120, E2E 14 / 14, lint · format · types clean;
+`prisma migrate diff` migrations vs schema: no difference. The strict-shape tests T-TX-API-01 and the history shape test
+gained `voidedAt` / `updatedAt` (contract §3), and the `toWhere` unit test gained `voidedAt: null`. Review of PR #98
+(Jirawat, changes requested 3 Dec): Void confirmation and void error carried over to another transaction, and a kept
+archived account was not labelled — three more T-VOID-UI-01 cases, RED `eac0d20` (client 3 failed / 120 passed), GREEN
+`105b595` (server 331 / 331, client 123 / 123, E2E 14 / 14, lint · format · types clean); register CR-11, TD-6.
+
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
 Result column: **Pass** = automated tests passing in the run above; **Planned** = not yet implemented.
@@ -126,20 +139,20 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **FR-ACC-04** | Opening balance and date setup on CASH/LOAN | BR-03, BR-04, BR-12 | F-03, F-06 | 1 / 2 | AC-ACC-03 .. AC-ACC-09, AC-ACC-11 | T-ACC-API-03 .. T-ACC-API-09, T-ACC-UI-01, T-ACC-UI-02, T-ACC-UI-03 (#60), T-ACC-E2E-01 | **Pass** |
 | **FR-ACC-05** | Exclude opening balances from income/expense | BR-08 | F-03, F-05 | 1 | AC-ACC-10, AC-SUM-04 | T-ACC-API-10, T-SUM-UNIT-04, T-ACC-E2E-01 | **Pass** |
 | **FR-ACC-06** | Custom account create, edit, archive, delete (no type change with txns) | BR-03, BR-04, BR-12, BR-15, BR-16 | F-06 | 2 | AC-ACC-12..23 | T-ACC-UNIT-01, T-ACC-API-11..21, T-ACC-DB-01, T-ACC-UI-04, T-ACC-UI-05, T-ACC-E2E-02 | **Pass** (S2-02, #67; AC-ACC-23 in the #73 follow-up) |
-| **FR-TX-01** | Payment transaction recording (CASH/LOAN_TAKEN) | BR-01, BR-02, BR-03, BR-04, BR-09, BR-10, BR-11, BR-13, BR-14 | F-04, F-08, F-12 | 1 / 2 / 3 | AC-TX-02 .. AC-TX-12; AC-FUND-01..06 (L7-01); AC-DEBT-01, 02, 04 (Sprint 2; AC-DEBT-03 → L7-01); AC-VOID-01..03 (Sprint 3) | T-TX-UNIT-01..06, T-TX-API-02..10, T-TX-UI-01..03, T-TX-E2E-01; T-FUND-UNIT-01..03, T-FUND-API-01..09, T-FUND-UI-01 (L7-01); T-DEBT-API-01, 02, 04 (Sprint 2); T-VOID-API-01..02 (Sprint 3) | **Pass** (Sprints 1–2 at `a8d6b06`; L7-01 in `v0.3.0-rc.1`); Sprint 3 part Planned |
-| **FR-TX-02** | Receive transaction recording (CASH source) | BR-01, BR-02, BR-03, BR-04, BR-09, BR-10, BR-11, BR-13, BR-14 | F-04, F-08, F-12 | 1 / 2 / 3 | AC-TX-01, AC-TX-04 .. AC-TX-11; AC-FUND-01..06 (L7-01); AC-DEBT-01, 02, 04 (Sprint 2); AC-VOID-01..03 (Sprint 3) | T-TX-UNIT-01..06, T-TX-API-01, T-TX-API-04..10, T-TX-UI-02, T-TX-UI-03 (#60), S1-15 demo-journey E2E; T-DEBT-API-01, 02, 04 (Sprint 2); T-FUND-UNIT-02, T-FUND-API-04, T-FUND-API-09 (L7-01); T-VOID-API-01..02 (Sprint 3) | **Pass** (Sprints 1–2 at `a8d6b06`; L7-01 in `v0.3.0-rc.1`); Sprint 3 part Planned |
+| **FR-TX-01** | Payment transaction recording (CASH/LOAN_TAKEN) | BR-01, BR-02, BR-03, BR-04, BR-09, BR-10, BR-11, BR-13, BR-14 | F-04, F-08, F-12 | 1 / 2 / 3 | AC-TX-02 .. AC-TX-12; AC-FUND-01..06 (L7-01); AC-DEBT-01, 02, 04 (Sprint 2; AC-DEBT-03 → L7-01); AC-VOID-01..04 (Sprint 3) | T-TX-UNIT-01..06, T-TX-API-02..10, T-TX-UI-01..03, T-TX-E2E-01; T-FUND-UNIT-01..03, T-FUND-API-01..09, T-FUND-UI-01 (L7-01); T-DEBT-API-01, 02, 04 (Sprint 2); T-VOID-API-01..05 (Sprint 3) | **Pass** (Sprints 1–2 at `a8d6b06`; L7-01 in `v0.3.0-rc.1`; Sprint 3 part S3-03 #85 at `6f52910`) |
+| **FR-TX-02** | Receive transaction recording (CASH source) | BR-01, BR-02, BR-03, BR-04, BR-09, BR-10, BR-11, BR-13, BR-14 | F-04, F-08, F-12 | 1 / 2 / 3 | AC-TX-01, AC-TX-04 .. AC-TX-11; AC-FUND-01..06 (L7-01); AC-DEBT-01, 02, 04 (Sprint 2); AC-VOID-01..04 (Sprint 3) | T-TX-UNIT-01..06, T-TX-API-01, T-TX-API-04..10, T-TX-UI-02, T-TX-UI-03 (#60), S1-15 demo-journey E2E; T-DEBT-API-01, 02, 04 (Sprint 2); T-FUND-UNIT-02, T-FUND-API-04, T-FUND-API-09 (L7-01); T-VOID-API-01..05 (Sprint 3) | **Pass** (Sprints 1–2 at `a8d6b06`; L7-01 in `v0.3.0-rc.1`; Sprint 3 part S3-03 #85 at `6f52910`) |
 | **FR-TX-03** | Internal account transfer recording (CASH to CASH) | BR-01, BR-02, BR-03, BR-04, BR-08, BR-09, BR-10, BR-11, BR-13, BR-14, BR-16 | F-07 | 2 | AC-TX-13, AC-TX-14, AC-TX-16..19 (AC-TX-15 moved to L7-01, #64) | T-TX-API-11, T-TX-API-12, T-TX-API-14, T-TRF-UNIT-01, T-TRF-UI-01, T-TRF-UI-02, T-TRF-UI-03, T-HST-UI-04, T-TX-E2E-02 | **Pass** (S2-03, #68); AC-TX-15 by T-FUND-API-07 (L7-01) **Pass** |
 | **FR-TX-04** | Multi-line split allocation per transaction | BR-01, BR-02 | F-04 | 1 | AC-TX-02, AC-TX-04, AC-TX-12 | T-TX-UNIT-01, T-TX-UNIT-02, T-TX-API-02, T-TX-API-04, T-TX-UI-01, T-TX-E2E-01 | **Pass** |
-| **FR-TX-05** | Atomic persistence via database transaction | BR-13 | F-04, F-12 | 1 / 3 | AC-TX-11; AC-VOID-01..03 (Sprint 3) | T-TX-API-04 .. T-TX-API-09 (counts unchanged on every rejection); T-VOID-API-01..02 (Sprint 3) | **Pass** (Sprint 1 part) |
+| **FR-TX-05** | Atomic persistence via database transaction | BR-13 | F-04, F-12 | 1 / 3 | AC-TX-11; AC-VOID-01..04 (Sprint 3) | T-TX-API-04 .. T-TX-API-09 (counts unchanged on every rejection); T-VOID-API-02, T-VOID-API-04 (stored row, lines and balances unchanged on every rejected edit or void) | **Pass** (Sprint 1; Sprint 3 part S3-03 #85) |
 | **FR-TX-06** | Composite ownership validation on accounts | BR-04 | F-04 | 1 | AC-TX-09 | T-TX-API-09, T-ADM-API-04, schema DB tests (ownership) | **Pass** |
 | **FR-TX-07** | Favorite transactions toggle and viewing (`?favorite=true`) | BR-04, BR-05, BR-13 | F-10 | 2 | AC-FAV-01, AC-FAV-02, AC-FAV-05 | T-FAV-API-01..03, T-FAV-UI-03, T-ADM-API-04, T-FAV-E2E-01 | **Pass** (S2-06, #71; full run at `a8d6b06`, S2-07) |
 | **FR-TX-08** | Transaction duplication helper | BR-04 | F-10 | 2 | AC-FAV-03, AC-FAV-04, AC-FAV-06 | T-FAV-UNIT-01, T-FAV-UI-01, T-FAV-UI-02, T-FAV-E2E-01 | **Pass** (S2-06, #71; full run at `a8d6b06`, S2-07) |
 | **FR-TX-09** | Debt and loan lifecycle tracking | BR-01, BR-02, BR-03, BR-04, BR-08, BR-09, BR-10, BR-12, BR-13, BR-14, BR-16 | F-08 | 2 | AC-DEBT-01, AC-DEBT-02, AC-DEBT-04..07 (AC-DEBT-03 moved to L7-01, #64) | T-DEBT-API-01, T-DEBT-API-02, T-DEBT-API-04, T-DEBT-UNIT-01, T-DEBT-UI-01, T-DEBT-UI-02, T-DEBT-E2E-01 | **Pass** (S2-04, #69; full run at `a8d6b06`, S2-07); AC-DEBT-03 by T-FUND-API-08 (L7-01) **Pass** in `v0.3.0-rc.1` |
-| **FR-TX-10** | Transaction modification and voiding | BR-01, BR-02, BR-04, BR-11, BR-13 | F-12 | 3 | AC-VOID-01..03 | T-VOID-API-01..02 | Planned |
+| **FR-TX-10** | Transaction modification and voiding | BR-01, BR-02, BR-04, BR-05, BR-11, BR-13, BR-14, BR-16, BR-17 | F-12 | 3 | AC-VOID-01..06 | T-VOID-UNIT-01, T-VOID-API-01..06, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01 | **Pass** (S3-03, #85; GREEN `6f52910`) |
 | **FR-SUM-01** | Dynamic balance computation from ledger effects | BR-03, BR-04, BR-08 | F-05, F-08 | 1 / 2 | AC-SUM-01, AC-SUM-02, AC-SUM-03, AC-SUM-05; AC-DEBT-01, AC-DEBT-02 (Sprint 2) | T-SUM-UNIT-01..03, T-SUM-API-01..04, T-ACC-API-03; T-DEBT-API-01..02, T-DEBT-E2E-01 (Sprint 2) | **Pass** (Sprint 1; Sprint 2 part in the S2-07 run at `a8d6b06`) |
 | **FR-SUM-02** | Consolidated summary API (`GET /api/summary`) | BR-04, BR-05, BR-08 | F-05 | 1 | AC-SUM-01, AC-SUM-02, AC-SUM-06, AC-SUM-07 | T-SUM-API-01, T-SUM-API-02, T-SUM-API-05, T-SUM-UI-01, T-SUM-E2E-01 | **Pass** |
 | **FR-SUM-03** | Exclusion of non-income/expense movements | BR-08 | F-05, F-07 | 1 / 2 | AC-SUM-04, AC-ACC-10 | T-SUM-UNIT-04, T-ACC-API-10, T-SUM-API-02, T-SUM-E2E-01; T-TX-API-12, T-TX-E2E-02 (transfers, F-07) | **Pass** |
-| **FR-SUM-04** | Periodic financial reports & summaries (charts [Added by Team]) | BR-03, BR-04, BR-05, BR-08 | F-11 | 3 | AC-REP-01..05 (voided case of AC-REP-02 → F-12) | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01 | **Pass** (S3-02, #84) |
+| **FR-SUM-04** | Periodic financial reports & summaries (charts [Added by Team]) | BR-03, BR-04, BR-05, BR-08 | F-11 | 3 | AC-REP-01..05 (voided case of AC-REP-02 by F-12 AC-VOID-03) | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01; T-VOID-API-03 (voided transactions leave both reports) | **Pass** (S3-02, #84; voided case S3-03, #85) |
 | **FR-HST-01** | Transaction history feed (newest first) | BR-04 | F-05 | 1 | AC-HST-01 | T-HST-API-01, T-HST-UI-01, T-SUM-E2E-01 | **Pass** |
 | **FR-HST-02** | Transaction detail retrieval by ID | BR-04 | F-05 | 1 | AC-HST-02 | T-HST-API-02, T-HST-UI-01, T-HST-UI-03 (#59), S1-15 access E2E | **Pass** |
 | **FR-HST-03** | Transaction search and date filtering | BR-04, BR-05 | F-09 | 2 | AC-HST-04..08 | T-HST-UNIT-01, T-HST-UNIT-02, T-HST-API-04..09, T-HST-UI-02, T-HST-E2E-01 | **Pass** (S2-05, #70) |
@@ -164,7 +177,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **F-09** | Transaction Search, Filtering & Sorting | 2 | Track A (Jirawat) | FR-HST-03 | BR-04, BR-05 | AC-HST-04..08 | T-HST-UNIT-01, T-HST-UNIT-02, T-HST-API-04..09, T-HST-UI-02, T-HST-E2E-01 | **Pass** (S2-05, #70) |
 | **F-10** | Favorite & Duplicate Transactions | 2 | Track A (Jirawat) | FR-TX-07, FR-TX-08 | BR-04, BR-05, BR-13 | AC-FAV-01..06 | T-FAV-API-01..03, T-FAV-UNIT-01, T-FAV-UI-01..03, T-FAV-E2E-01, T-ADM-API-04 | **Pass** (S2-06, #71; full run at `a8d6b06`, S2-07) |
 | **F-11** | Financial Reports & Periodic Spending Summaries | 3 | Track B (Harit) | FR-SUM-04 | BR-03, BR-04, BR-05, BR-08 | AC-REP-01..05 | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01 | **Pass** (S3-02, #84) |
-| **F-12** | Transaction Editing, Voiding & Audit Corrections | 3 | Track B (Harit) | FR-TX-10, FR-TX-01, FR-TX-02, FR-TX-05 | BR-01, BR-02, BR-04, BR-11, BR-13 | AC-VOID-01..03 | T-VOID-API-01..02 | Planned |
+| **F-12** | Transaction Editing, Voiding & Audit Corrections | 3 | Track B (Harit) | FR-TX-10, FR-TX-01, FR-TX-02, FR-TX-05 | BR-01, BR-02, BR-04, BR-11, BR-13, BR-14, BR-16, BR-17 | AC-VOID-01..06 | T-VOID-UNIT-01, T-VOID-API-01..06, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01 | **Pass** (S3-03, #85) |
 | **F-13** | Data Export (CSV & JSON) [Added by Team] | 3 | Track A (Jirawat) | FR-HST-04 | BR-03, BR-04 | AC-EXP-01..03 | T-EXP-API-01..02 | Planned |
 | **F-14** | User Profile & Security Settings [Added by Team] | 3 | Track A (Jirawat) | FR-AUTH-07, FR-AUTH-06 | BR-06 | AC-PROF-01..03 | T-PROF-API-01..02 | Planned |
 
@@ -187,9 +200,10 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **BR-11** | Source account cannot be one of its own lines | FR-TX-01 .. FR-TX-03, FR-TX-10 | F-04, F-07, F-12 | 1 / 2 / 3 | `validateTransaction` → 400 `VALIDATION_ERROR`; source removed from line options | T-TX-UNIT-05, T-TX-UNIT-06, T-TX-API-08, form component tests | **Pass** |
 | **BR-12** | Opening balances only on CASH, LOAN_TAKEN, LOAN_GIVEN | FR-ACC-04, FR-ACC-06, FR-TX-09 | F-03, F-06, F-08 | 1 / 2 | route check → 400 `INVALID_ACCOUNT_TYPE` + DB CHECK constraint | T-ACC-API-06, schema DB tests (accounts) | **Pass** |
 | **BR-13** | A transaction is saved all-or-nothing | FR-TX-01 .. FR-TX-03, FR-TX-05, FR-TX-09, FR-TX-10 | F-04, F-07, F-08, F-12 | 1 / 2 / 3 | one `prisma.$transaction` for transaction + lines | T-TX-API-04 .. T-TX-API-10 (counts unchanged after every rejection) | **Pass** |
-| **BR-14** | A new transaction cannot overdraw a CASH account (L7-01) | FR-TX-01 .. FR-TX-03, FR-TX-09 | F-04 (+ F-07, F-08, F-10 save path) | Lab 7 | `checkCashFunds` in the save transaction, decreased CASH rows locked in id order → 400 `INSUFFICIENT_FUNDS` | T-FUND-UNIT-01..03, T-FUND-API-01..09, T-FUND-UI-01 | **Pass** (L7-01, #64; released `v0.3.0-rc.1`, live-checked) |
+| **BR-14** | A new transaction cannot overdraw a CASH account (L7-01); nor can an edit or void (F-12) | FR-TX-01 .. FR-TX-03, FR-TX-09, FR-TX-10 | F-04 (+ F-07, F-08, F-10 save path), F-12 | Lab 7 / 3 | `checkCashFunds` in the save transaction, decreased CASH rows locked in id order → 400 `INSUFFICIENT_FUNDS`; `checkCashCorrection` for edits and voids | T-FUND-UNIT-01..03, T-FUND-API-01..09, T-FUND-UI-01; T-VOID-UNIT-01, T-VOID-API-04, T-VOID-API-05, T-VOID-UI-01 | **Pass** (L7-01, #64; released `v0.3.0-rc.1`, live-checked; corrections S3-03, #85) |
 | **BR-15** | Account type/subtype fixed once a transaction uses it | FR-ACC-06 | F-06 | 2 | route check → 400 `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS` | T-ACC-API-16, T-ACC-UI-05 (type change not offered once used) | **Pass** (#67; UI part in the #73/#74 follow-up) |
 | **BR-16** | Archived accounts take no new transactions or opening balance; archive only at balance 0 (CASH/LOAN) | FR-ACC-06 | F-06 | 2 | `ACCOUNT_ARCHIVED` in transactions and opening-balance routes; `ACCOUNT_NOT_EMPTY` | T-ACC-API-17, T-ACC-API-18, T-ACC-E2E-02 | **Pass** (#67) |
+| **BR-17** | A voided transaction stays in history but counts for no balance, summary or report; it cannot be edited, voided again or starred; it still uses its accounts | FR-TX-10, FR-SUM-01, FR-SUM-04, FR-HST-01 | F-12 (+ F-05, F-09, F-10, F-11) | 3 | `computeBalances` skips voided rows; `voidedAt: null` in `transactionQuery.ts` and `reports.routes.ts`; 400 `TRANSACTION_VOIDED` | T-VOID-UNIT-01, T-VOID-API-03, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01, `transactionQuery` unit test | **Pass** (S3-03, #85) |
 
 ---
 
@@ -214,7 +228,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **T7-DUP** | Duplicate transaction *(Later sprints)* | In | FR-TX-08, F-10 | 2 | T-FAV-UNIT-01, T-FAV-UI-01..02, T-FAV-E2E-01 | **Pass** |
 | **T7-FAV** | Mark and view favorites *(Later sprints)* | In | FR-TX-07, F-10 | 2 | T-FAV-API-01..03, T-FAV-UI-03, T-FAV-E2E-01 | **Pass** |
 | **T7-FILT** | Filter and search transactions *(Later sprints)* | In | FR-HST-03, F-09 | 2 | T-HST-API-04..09, T-HST-UI-02, T-HST-E2E-01 | **Pass** |
-| **T7-CORR** | Transaction corrections *(Later sprints)* | In | FR-TX-10, F-12 | 3 | T-VOID-API-01..02 | Planned |
+| **T7-CORR** | Transaction corrections *(Later sprints)* | In | FR-TX-10, F-12 | 3 | T-VOID-UNIT-01, T-VOID-API-01..06, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01 | **Pass** (S3-03, #85) |
 | **T7-REPT** | Reports and category spending summaries *(Later sprints)* | In | FR-SUM-04, F-11 | 3 | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01 | **Pass** (S3-02, #84) |
 | **T7-EXCL-1** | Period / shared budgets | **Out** | SRS §2.2 Exclusion 1 | — | N/A (excluded) | — |
 | **T7-EXCL-2** | Automatic recurring transactions | **Out** | SRS §2.2 Exclusion 2 | — | N/A (excluded) | — |
@@ -305,3 +319,8 @@ owners and dates in `docs/sprints/plan.md` §6.
 | T-DEBT-E2E-01 (F-08) | `e2e/loans.spec.ts` |
 | T-HST-E2E-01 (F-09) | `e2e/history-search.spec.ts` |
 | T-FAV-E2E-01 (F-10) | `e2e/favorites.spec.ts` |
+| T-VOID-UNIT-01 (F-12) | `server/test/unit/voids.unit.test.ts` |
+| T-VOID-API-01..06 (F-12) | `server/test/api/voids.api.test.ts` (PUT/DELETE also in `server/test/api/access.api.test.ts`) |
+| T-VOID-DB-01 (F-12) | `server/test/api/voidMigration.db.test.ts` |
+| T-VOID-UI-01 (F-12) | `client/test/voids.test.tsx` |
+| T-VOID-E2E-01 (F-12) | `e2e/edit-void.spec.ts` |
