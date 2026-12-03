@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client.js";
-import { getAccounts, getTransaction, type Transaction } from "../api/finance.js";
+import { getAccounts, getTransaction, voidTransaction, type Transaction } from "../api/finance.js";
 import { Amount, ErrorAlert, Loading, todayLocal, useLoad } from "../components/Feedback.js";
 import { FavoriteToggle } from "../components/FavoriteToggle.js";
 import { toDuplicateDraft } from "../lib/duplicate.js";
@@ -9,17 +9,35 @@ import { accountTypesOf, transferLabel } from "../lib/transactions.js";
 import { KIND_LABEL } from "./TransactionsPage.js";
 
 // F-05 §5 & F-10 §5 Transaction detail — docs/sprints/sprint-1/F-05-summary-history.md.
+// F-12 §5: Edit and Void (with confirmation); a voided transaction shows a badge and can only be duplicated.
 export function TransactionDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { data: loaded, error } = useLoad(() => getTransaction(id), [id]);
   const [tx, setTx] = useState<Transaction | undefined>(undefined);
   const [favoriteError, setFavoriteError] = useState<unknown>(null);
+  const [confirmingVoid, setConfirmingVoid] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+  const [voidError, setVoidError] = useState<unknown>(null);
 
   useEffect(() => {
     setTx(loaded);
     setFavoriteError(null);
   }, [loaded]);
+
+  async function confirmVoid() {
+    if (!tx) return;
+    setVoiding(true);
+    setVoidError(null);
+    try {
+      setTx(await voidTransaction(tx.id));
+      setConfirmingVoid(false);
+    } catch (err) {
+      setVoidError(err);
+    } finally {
+      setVoiding(false);
+    }
+  }
 
   // F-07: a transfer is headed "Transfer: From → To"; without account types it falls back to the kind.
   const { data: accounts } = useLoad(getAccounts);
@@ -35,17 +53,37 @@ export function TransactionDetailPage() {
   if (error) return <ErrorAlert error={error} />;
   if (!tx) return <Loading />;
 
+  const voided = tx.voidedAt !== null;
+
   return (
-    <section style={{ maxWidth: 640 }}>
+    <section style={{ maxWidth: 640 }} className={voided ? "text-body-secondary" : undefined}>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h1 className="h3 mb-0">{transferLabel(tx, accountTypesOf(accounts)) ?? KIND_LABEL[tx.kind]}</h1>
-        <div className="d-flex gap-2">
-          <FavoriteToggle
-            transactionId={tx.id}
-            isFavorite={tx.isFavorite}
-            onToggled={setTx}
-            onError={setFavoriteError}
-          />
+        <div className="d-flex flex-wrap gap-2">
+          {!voided && (
+            <>
+              <FavoriteToggle
+                transactionId={tx.id}
+                isFavorite={tx.isFavorite}
+                onToggled={setTx}
+                onError={setFavoriteError}
+              />
+              <Link to={`/transactions/${tx.id}/edit`} className="btn btn-sm btn-outline-primary">
+                Edit
+              </Link>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger"
+                disabled={confirmingVoid}
+                onClick={() => {
+                  setVoidError(null);
+                  setConfirmingVoid(true);
+                }}
+              >
+                Void
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="btn btn-sm btn-outline-primary"
@@ -59,7 +97,38 @@ export function TransactionDetailPage() {
           </button>
         </div>
       </div>
-      <ErrorAlert error={favoriteError} />
+      {voided && (
+        <p>
+          <span className="badge text-bg-secondary">Voided on {new Date(tx.voidedAt!).toLocaleString()}</span>
+        </p>
+      )}
+      {confirmingVoid && (
+        <div className="alert alert-warning" role="group" aria-label="Confirm void">
+          <p className="mb-2">This removes it from all balances. This cannot be undone.</p>
+          <div className="d-flex gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-danger"
+              disabled={voiding}
+              onClick={() => void confirmVoid()}
+            >
+              Confirm void
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              disabled={voiding}
+              onClick={() => {
+                setConfirmingVoid(false);
+                setVoidError(null);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      <ErrorAlert error={favoriteError ?? voidError} />
       <dl className="row">
         <dt className="col-sm-4">Date</dt>
         <dd className="col-sm-8">{tx.date}</dd>

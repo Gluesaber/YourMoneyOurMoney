@@ -27,7 +27,10 @@ const dinner: LedgerTransaction = {
 
 describe("T-VOID-UNIT-01: computeBalances skips voided and excluded transactions", () => {
   it("a voided transaction contributes nothing", () => {
-    const balances = computeBalances(accounts, [salary, { ...dinner, voidedAt: new Date("2026-12-02T10:15:00Z") }]);
+    const balances = computeBalances(accounts, [
+      salary,
+      { ...dinner, voidedAt: new Date("2026-12-02T10:15:00Z") },
+    ]);
     expect([...balances]).toEqual([
       [1, 100_000],
       [2, 100_000],

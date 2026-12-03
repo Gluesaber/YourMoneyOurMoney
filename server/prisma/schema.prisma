@@ -81,7 +81,11 @@ model Transaction {
   totalAmount     Int
   note            String?
   isFavorite      Boolean         @default(false)
+  // F-12: null = active. A voided transaction stays in history but counts towards no balance, summary or report (BR-17).
+  voidedAt        DateTime?
   createdAt       DateTime        @default(now())
+  // F-12: last edit or void; equals createdAt for transactions never changed.
+  updatedAt       DateTime        @updatedAt
 
   user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   sourceAccount Account           @relation(fields: [sourceAccountId, userId], references: [id, userId], onDelete: Restrict)

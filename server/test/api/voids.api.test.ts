@@ -40,7 +40,8 @@ async function list(agent: SuperAgentTest, query = ""): Promise<Tx[]> {
 // The demo journey's transactions: RECEIVE salary, card purchase, card repayment (system-sds.md §4.3).
 async function demoTransactions(agent: SuperAgentTest) {
   const all = await list(agent);
-  const find = (kind: string, source: string) => all.find((t) => t.kind === kind && t.source.name === source)!;
+  const find = (kind: string, source: string) =>
+    all.find((t) => t.kind === kind && t.source.name === source)!;
   return {
     salary: find("RECEIVE", "Bank"),
     cardPurchase: find("PAYMENT", "Credit Card"),
@@ -59,7 +60,12 @@ async function openingBalance(agent: SuperAgentTest, accountId: number, amount: 
     .expect(200);
 }
 
-function body(kind: "PAYMENT" | "RECEIVE", sourceAccountId: number, lines: [number, number][], date = "2026-11-03") {
+function body(
+  kind: "PAYMENT" | "RECEIVE",
+  sourceAccountId: number,
+  lines: [number, number][],
+  date = "2026-11-03",
+) {
   return {
     kind,
     sourceAccountId,
@@ -133,7 +139,9 @@ describe("PUT /api/transactions/:id — edit (AC-VOID-01)", () => {
     const [card, dining] = await ids("alice", "Credit Card", "Dining");
     await agent.patch(`/api/transactions/${cardPurchase.id}/favorite`).send({ isFavorite: true }).expect(200);
 
-    const res = await agent.put(`/api/transactions/${cardPurchase.id}`).send(body("PAYMENT", card, [[dining, 150_000]]));
+    const res = await agent
+      .put(`/api/transactions/${cardPurchase.id}`)
+      .send(body("PAYMENT", card, [[dining, 150_000]]));
     expect(res.status).toBe(200);
     expect(res.body.transaction.isFavorite).toBe(true);
   });
@@ -230,10 +238,14 @@ describe("PUT /api/transactions/:id — rejected edits change nothing (AC-VOID-0
     const { cardPurchase } = await demoTransactions(agent);
     const [bank, salary] = await ids("alice", "Bank", "Salary");
 
-    const res = await agent.put(`/api/transactions/${cardPurchase.id}`).send(body("RECEIVE", bank, [[salary, 150_000]]));
+    const res = await agent
+      .put(`/api/transactions/${cardPurchase.id}`)
+      .send(body("RECEIVE", bank, [[salary, 150_000]]));
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
-    expect(res.body.error.details.fieldErrors.kind).toEqual(["Kind cannot change; void and re-enter instead."]);
+    expect(res.body.error.details.fieldErrors.kind).toEqual([
+      "Kind cannot change; void and re-enter instead.",
+    ]);
   });
 
   it("T-VOID-API-02: keeping an archived account the transaction already uses is allowed", async () => {
@@ -292,7 +304,9 @@ describe("DELETE /api/transactions/:id — void (AC-VOID-03)", () => {
     // Edit, void and star again → 400 TRANSACTION_VOIDED, nothing changed.
     const countsBefore = await counts();
     const again = [
-      await agent.put(`/api/transactions/${repayment.id}`).send(body("PAYMENT", bank, [[card, 100_000]], "2026-11-04")),
+      await agent
+        .put(`/api/transactions/${repayment.id}`)
+        .send(body("PAYMENT", bank, [[card, 100_000]], "2026-11-04")),
       await agent.delete(`/api/transactions/${repayment.id}`),
       await agent.patch(`/api/transactions/${repayment.id}/favorite`).send({ isFavorite: true }),
     ];
@@ -335,7 +349,9 @@ describe("DELETE /api/transactions/:id — void (AC-VOID-03)", () => {
 });
 
 describe("BR-14 on corrections (AC-VOID-04)", () => {
-  async function setup(steps: (agent: SuperAgentTest, bank: number, salary: number, dining: number) => Promise<void>) {
+  async function setup(
+    steps: (agent: SuperAgentTest, bank: number, salary: number, dining: number) => Promise<void>,
+  ) {
     const agent = await agentAs("alice");
     const [bank, salary, dining] = await ids("alice", "Bank", "Salary", "Dining");
     await steps(agent, bank, salary, dining);
@@ -386,13 +402,17 @@ describe("BR-14 on corrections (AC-VOID-04)", () => {
     await post(agent, body("RECEIVE", bank, [[salary, 100_000]]));
     const paymentId = await post(agent, body("PAYMENT", bank, [[dining, 60_000]]));
 
-    const over = await agent.put(`/api/transactions/${paymentId}`).send(body("PAYMENT", bank, [[dining, 100_001]]));
+    const over = await agent
+      .put(`/api/transactions/${paymentId}`)
+      .send(body("PAYMENT", bank, [[dining, 100_001]]));
     expect(over.status).toBe(400);
     expect(over.body.error.code).toBe("INSUFFICIENT_FUNDS");
     expect(over.body.error.details.shortfall).toBe(1);
     expect((await balances(agent)).Bank).toBe(40_000);
 
-    const exact = await agent.put(`/api/transactions/${paymentId}`).send(body("PAYMENT", bank, [[dining, 100_000]]));
+    const exact = await agent
+      .put(`/api/transactions/${paymentId}`)
+      .send(body("PAYMENT", bank, [[dining, 100_000]]));
     expect(exact.status).toBe(200);
     expect((await balances(agent)).Bank).toBe(0);
   });
@@ -403,7 +423,9 @@ describe("BR-14 on corrections (AC-VOID-04)", () => {
     const receiveId = await post(agent, body("RECEIVE", bank, [[salary, 100_000]]));
     await post(agent, body("PAYMENT", bank, [[dining, 100_000]]));
 
-    const res = await agent.put(`/api/transactions/${receiveId}`).send(body("RECEIVE", bank, [[salary, 50_000]]));
+    const res = await agent
+      .put(`/api/transactions/${receiveId}`)
+      .send(body("RECEIVE", bank, [[salary, 50_000]]));
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("INSUFFICIENT_FUNDS");
     expect(res.body.error.details.shortfall).toBe(50_000);

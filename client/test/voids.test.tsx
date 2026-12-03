@@ -43,7 +43,9 @@ describe("T-VOID-UI-01: edit mode of the transaction form", () => {
     const user = userEvent.setup();
     renderAt("/transactions/12/edit");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Edit transaction #12" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Edit transaction #12" }),
+    ).toBeInTheDocument();
     // Kind stays a payment: the payment labels are used and there is no way to switch.
     expect(selectedText("Paid from")).toBe("Credit Card");
     expect(screen.queryByLabelText("Received into")).not.toBeInTheDocument();
@@ -115,7 +117,10 @@ describe("T-VOID-UI-01: void from the detail page", () => {
     const user = userEvent.setup();
     renderAt("/transactions/12");
 
-    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/transactions/12/edit");
+    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      "/transactions/12/edit",
+    );
     await user.click(screen.getByRole("button", { name: "Void" }));
     expect(screen.getByText("This removes it from all balances. This cannot be undone.")).toBeInTheDocument();
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);

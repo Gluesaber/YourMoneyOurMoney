@@ -34,6 +34,9 @@ export interface Transaction {
   totalAmount: number;
   note: string | null;
   isFavorite: boolean;
+  // F-12: ISO time the transaction was voided, or null while it is active.
+  voidedAt: string | null;
+  updatedAt: string;
   source: { id: number; name: string };
   lines: { accountId: number; name: string; amount: number }[];
 }
@@ -112,6 +115,7 @@ export interface TransactionFilters {
   q?: string;
   sort?: TransactionSort;
   favorite?: boolean;
+  includeVoided?: boolean;
 }
 
 export interface TransactionListResult {
@@ -130,6 +134,7 @@ export function buildTransactionQueryString(filters: TransactionFilters = {}): s
   if (filters.q?.trim()) params.set("q", filters.q.trim());
   if (filters.sort && filters.sort !== "date_desc") params.set("sort", filters.sort);
   if (filters.favorite) params.set("favorite", "true");
+  if (filters.includeVoided) params.set("includeVoided", "true");
   return params.toString();
 }
 
@@ -155,6 +160,21 @@ export async function getTransactions(filters: TransactionFilters = {}): Promise
 
 export async function getTransaction(id: string): Promise<Transaction> {
   return (await api<{ transaction: Transaction }>(`/api/transactions/${encodeURIComponent(id)}`)).transaction;
+}
+
+// F-12: full replacement of a transaction (same kind).
+export async function updateTransaction(id: number, input: NewTransaction): Promise<Transaction> {
+  const res = await api<{ transaction: Transaction }>(`/api/transactions/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return res.transaction;
+}
+
+// F-12: void — the transaction stays in history but leaves every balance.
+export async function voidTransaction(id: number): Promise<Transaction> {
+  const res = await api<{ transaction: Transaction }>(`/api/transactions/${id}`, { method: "DELETE" });
+  return res.transaction;
 }
 
 export async function createTransaction(input: NewTransaction): Promise<Transaction> {

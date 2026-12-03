@@ -62,10 +62,11 @@ function monthEndExclusive(month: string): Date {
   return new Date(Date.UTC(y, m, 1));
 }
 
-// The user's INCOME / EXPENSE lines whose transaction date is in [gte, lt). Only the user's own rows (BR-04).
+// The user's INCOME / EXPENSE lines whose transaction date is in [gte, lt). Only the user's own rows (BR-04);
+// voided transactions are left out (F-11 R4, F-12 BR-17).
 function reportLines(userId: number, types: ReportLineType[], gte: Date, lt: Date) {
   return getPrisma().transactionLine.findMany({
-    where: { userId, account: { type: { in: types } }, transaction: { date: { gte, lt } } },
+    where: { userId, account: { type: { in: types } }, transaction: { date: { gte, lt }, voidedAt: null } },
     select: {
       accountId: true,
       amount: true,

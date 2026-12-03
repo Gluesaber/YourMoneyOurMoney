@@ -72,7 +72,11 @@ describe("transactionQuery (T-HST-UNIT-01)", () => {
 
   it("toWhere always scopes to userId and builds combined filters", () => {
     expect(toWhere({ sort: "date_desc" }, 42)).toEqual({ userId: 42, voidedAt: null });
-    expect(toWhere({ favorite: true, sort: "date_desc" }, 42)).toEqual({ userId: 42, voidedAt: null, isFavorite: true });
+    expect(toWhere({ favorite: true, sort: "date_desc" }, 42)).toEqual({
+      userId: 42,
+      voidedAt: null,
+      isFavorite: true,
+    });
 
     expect(toWhere({ startDate: "2026-11-01", sort: "date_desc" }, 42)).toEqual({
       userId: 42,

@@ -7,7 +7,9 @@ import { resetE2eDatabase } from "./db.js";
 test.describe("F-12 edit and void transactions", () => {
   test.beforeAll(resetE2eDatabase);
 
-  test("T-VOID-E2E-01: alice edits the card purchase and voids the lunch; the dashboard matches", async ({ page }) => {
+  test("T-VOID-E2E-01: alice edits the card purchase and voids the lunch; the dashboard matches", async ({
+    page,
+  }) => {
     await loginAs(page, "alice");
     await recordTransaction(page, "RECEIVE", {
       source: "Bank",
@@ -35,7 +37,10 @@ test.describe("F-12 edit and void transactions", () => {
 
     // 1. Edit the card purchase: new note, Dining 900 → 1,000 (total 1,600).
     await page.goto("/transactions");
-    await page.getByRole("row", { name: /2026-11-03/ }).getByRole("link", { name: "Details" }).click();
+    await page
+      .getByRole("row", { name: /2026-11-03/ })
+      .getByRole("link", { name: "Details" })
+      .click();
     await page.getByRole("link", { name: "Edit" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Edit transaction #\d+/ })).toBeVisible();
     await page.getByLabel("Note (optional)").fill("Dinner (corrected)");
@@ -47,7 +52,10 @@ test.describe("F-12 edit and void transactions", () => {
 
     // 2. Void the lunch after confirming.
     await page.goto("/transactions");
-    await page.getByRole("row", { name: /2026-11-04/ }).getByRole("link", { name: "Details" }).click();
+    await page
+      .getByRole("row", { name: /2026-11-04/ })
+      .getByRole("link", { name: "Details" })
+      .click();
     await page.getByRole("button", { name: "Void" }).click();
     await expect(page.getByText("This removes it from all balances. This cannot be undone.")).toBeVisible();
     await page.getByRole("button", { name: "Confirm void" }).click();
@@ -64,7 +72,10 @@ test.describe("F-12 edit and void transactions", () => {
     // 4. History hides the voided lunch unless "Show voided" is ticked.
     await page.goto("/transactions");
     await expect(page.getByRole("row", { name: /2026-11-04/ })).toHaveCount(0);
-    await page.getByLabel("Show voided").check();
+    // click(), not check(): the box follows the URL, so it is ticked only after the re-render (as in T-FAV-E2E).
+    await page.getByLabel("Show voided").click();
+    await expect(page.getByLabel("Show voided")).toBeChecked();
+    await expect(page).toHaveURL(/includeVoided=true/);
     await expect(page.getByRole("row", { name: /2026-11-04/ })).toContainText("Voided");
   });
 });

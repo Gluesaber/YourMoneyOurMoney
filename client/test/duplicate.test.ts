@@ -12,6 +12,8 @@ describe("toDuplicateDraft (T-FAV-UNIT-01)", () => {
       totalAmount: 150_000,
       note: "Dinner and groceries",
       isFavorite: true,
+      voidedAt: null,
+      updatedAt: "2026-11-22T00:00:00.000Z",
       source: { id: 2, name: "Credit Card" },
       lines: [
         { accountId: 5, name: "Dining", amount: 90_000 },
@@ -44,6 +46,8 @@ describe("toDuplicateDraft (T-FAV-UNIT-01)", () => {
       totalAmount: 3_000_000,
       note: null,
       isFavorite: false,
+      voidedAt: null,
+      updatedAt: "2026-11-22T00:00:00.000Z",
       source: { id: 1, name: "Bank" },
       lines: [{ accountId: 3, name: "Salary", amount: 3_000_000 }],
     };

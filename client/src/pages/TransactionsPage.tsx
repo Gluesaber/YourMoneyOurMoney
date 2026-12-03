@@ -30,6 +30,7 @@ export function TransactionsPage() {
     q: searchParams.get("q") ?? "",
     sort: (searchParams.get("sort") as TransactionSort | null) ?? "date_desc",
     favorite: searchParams.get("favorite") === "true",
+    includeVoided: searchParams.get("includeVoided") === "true",
   };
 
   const queryString = buildTransactionQueryString(filters);
@@ -117,9 +118,12 @@ export function TransactionsPage() {
             </thead>
             <tbody>
               {transactions.map((t) => (
-                <tr key={t.id}>
+                <tr key={t.id} className={t.voidedAt ? "text-body-secondary" : undefined}>
                   <td>{t.date}</td>
-                  <td>{transferLabel(t, types) ?? KIND_LABEL[t.kind]}</td>
+                  <td>
+                    {transferLabel(t, types) ?? KIND_LABEL[t.kind]}
+                    {t.voidedAt && <span className="badge text-bg-secondary ms-2">Voided</span>}
+                  </td>
                   <td>{t.source.name}</td>
                   <td>{t.lines.map((l) => l.name).join(", ")}</td>
                   <td className="text-end">
@@ -127,12 +131,15 @@ export function TransactionsPage() {
                   </td>
                   <td className="text-end">
                     <div className="d-inline-flex align-items-center gap-2">
-                      <FavoriteToggle
-                        transactionId={t.id}
-                        isFavorite={t.isFavorite}
-                        onToggled={handleToggled}
-                        onError={setFavoriteError}
-                      />
+                      {/* F-12 R6: a voided transaction cannot be starred. */}
+                      {!t.voidedAt && (
+                        <FavoriteToggle
+                          transactionId={t.id}
+                          isFavorite={t.isFavorite}
+                          onToggled={handleToggled}
+                          onError={setFavoriteError}
+                        />
+                      )}
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-secondary"

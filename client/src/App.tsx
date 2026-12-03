@@ -8,7 +8,7 @@ import { DashboardPage } from "./pages/DashboardPage.js";
 import { OpeningBalancePage } from "./pages/OpeningBalancePage.js";
 import { AccountsPage } from "./pages/AccountsPage.js";
 import { NewAccountPage } from "./pages/NewAccountPage.js";
-import { TransactionFormPage } from "./pages/TransactionFormPage.js";
+import { EditTransactionPage, TransactionFormPage } from "./pages/TransactionFormPage.js";
 import { TransferFormPage } from "./pages/TransferFormPage.js";
 import { ReportsPage } from "./pages/ReportsPage.js";
 import { TransactionsPage } from "./pages/TransactionsPage.js";
@@ -48,6 +48,7 @@ export function AppRoutes() {
         <Route path="loans" element={<UserOnly page={<LoansPage />} />} />
         <Route path="loans/:id/:action" element={<UserOnly page={<LoanActionPage />} />} />
         <Route path="transactions/:id" element={<UserOnly page={<TransactionDetailPage />} />} />
+        <Route path="transactions/:id/edit" element={<UserOnly page={<EditTransactionPage />} />} />
 
         {/* Track A (ADMIN) */}
         <Route

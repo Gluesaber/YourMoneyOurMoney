@@ -15,6 +15,9 @@ export interface LedgerTransaction {
   sourceAccountId: number;
   totalAmount: number;
   lines: { accountId: number; amount: number }[];
+  // F-12: stored transactions carry their id and void time; a new or edited version has neither.
+  id?: number;
+  voidedAt?: Date | null;
 }
 
 // system-sds.md §4.1: the sign each account moves by. Combinations BR-09 / BR-10 forbid are absent,
@@ -30,10 +33,12 @@ const LINE_SIGN: Record<TransactionKind, Partial<Record<AccountType, 1 | -1>>> =
 };
 
 // balance = openingBalance + Σ source effects + Σ line effects, in satang. Returns one entry per account,
-// in the order the accounts were given.
+// in the order the accounts were given. Voided transactions count for nothing (F-12, BR-17); `excludeTransactionId`
+// also leaves one transaction out, giving the ledger without the old version of an edited or voided transaction.
 export function computeBalances(
   accounts: LedgerAccount[],
   transactions: LedgerTransaction[],
+  options: { excludeTransactionId?: number } = {},
 ): Map<number, number> {
   const balances = new Map(accounts.map((a) => [a.id, a.openingBalance]));
   const typeOf = new Map(accounts.map((a) => [a.id, a.type]));
@@ -49,6 +54,8 @@ export function computeBalances(
   };
 
   for (const t of transactions) {
+    if (t.voidedAt) continue;
+    if (options.excludeTransactionId !== undefined && t.id === options.excludeTransactionId) continue;
     apply(t.sourceAccountId, t.totalAmount, SOURCE_SIGN[t.kind]);
     for (const line of t.lines) apply(line.accountId, line.amount, LINE_SIGN[t.kind]);
   }
@@ -159,6 +166,30 @@ export function checkCashFunds(
         `This would overdraw ${accountsById.get(accountId)!.name}.`,
         { accountId, balance, required, shortfall: required - balance },
       );
+    }
+  }
+}
+
+// BR-14 on corrections (F-12 §2): an edit or void may not leave a CASH account below 0 when it lowers that account.
+// `before` = balances now, `after` = balances once the change is applied. Accounts the change does not lower are never
+// limited, even if already negative. Reported like checkCashFunds: required = how much the change takes out,
+// shortfall = required − balance (= how far below 0 the account would end).
+export function checkCashCorrection(
+  accountsById: Map<number, { id: number; type: AccountType; name: string }>,
+  before: Map<number, number>,
+  after: Map<number, number>,
+): void {
+  for (const [accountId, balance] of before) {
+    const account = accountsById.get(accountId);
+    if (account?.type !== "CASH") continue;
+    const end = after.get(accountId) ?? balance;
+    if (end < balance && end < 0) {
+      throw new AppError(400, ErrorCode.INSUFFICIENT_FUNDS, `This would overdraw ${account.name}.`, {
+        accountId,
+        balance,
+        required: balance - end,
+        shortfall: -end,
+      });
     }
   }
 }
