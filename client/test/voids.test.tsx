@@ -1,7 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach } from "vitest";
-import { SEEDED_ACCOUNTS, mockApi, renderAt } from "./renderApp.js";
+import { AppRoutes } from "../src/App.js";
+import { AuthContext, type AuthState } from "../src/auth/AuthContext.js";
+import { SEEDED_ACCOUNTS, alice, mockApi, renderAt } from "./renderApp.js";
 
 // F-12 §5 Edit and void — docs/sprints/sprint-3/F-12-edit-void.md, T-VOID-UI-01 (AC-VOID-06).
 afterEach(() => vi.unstubAllGlobals());
@@ -189,5 +192,97 @@ describe("T-VOID-UI-01: history 'Show voided' toggle", () => {
     expect(calls.some((c) => c.path === "/api/transactions?includeVoided=true")).toBe(true);
     const row = (await screen.findByText("Voided")).closest("tr")!;
     expect(within(row).getByText("2026-11-03")).toBeInTheDocument();
+  });
+});
+
+// PR #98 review (Jirawat): moving from one transaction to another keeps the detail page mounted, so its Void state
+// must not carry over to the next transaction.
+describe("T-VOID-UI-01 (#98 review): Void state does not carry over to another transaction", () => {
+  const OTHER_TX = { ...CARD_TX, id: 13, note: "other transaction" };
+
+  // Renders the app at /transactions/12 with a button that moves to /transactions/13 without unmounting the page.
+  function renderWithMove() {
+    function MoveTo13() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate("/transactions/13")}>
+          Go to 13
+        </button>
+      );
+    }
+    const auth: AuthState = { user: alice, loading: false, login: vi.fn(), logout: vi.fn() };
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={["/transactions/12"]}>
+          <MoveTo13 />
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+  }
+
+  it("an open confirmation on #12 is gone on #13", async () => {
+    const calls = mockApi({
+      "GET /api/accounts": { body: { accounts: SEEDED_ACCOUNTS } },
+      "GET /api/transactions/12": { body: { transaction: CARD_TX } },
+      "GET /api/transactions/13": { body: { transaction: OTHER_TX } },
+    });
+    const user = userEvent.setup();
+    renderWithMove();
+
+    await user.click(await screen.findByRole("button", { name: "Void" }));
+    expect(screen.getByRole("button", { name: "Confirm void" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Go to 13" }));
+    expect(await screen.findByText("other transaction")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm void" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Void" })).toBeEnabled();
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("a void error on #12 is not shown on #13", async () => {
+    mockApi({
+      "GET /api/accounts": { body: { accounts: SEEDED_ACCOUNTS } },
+      "GET /api/transactions/12": { body: { transaction: CARD_TX } },
+      "GET /api/transactions/13": { body: { transaction: OTHER_TX } },
+      "DELETE /api/transactions/12": {
+        status: 400,
+        body: { error: { code: "INSUFFICIENT_FUNDS", message: "This would overdraw Bank." } },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithMove();
+
+    await user.click(await screen.findByRole("button", { name: "Void" }));
+    await user.click(screen.getByRole("button", { name: "Confirm void" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This would overdraw Bank.");
+
+    await user.click(screen.getByRole("button", { name: "Go to 13" }));
+    expect(await screen.findByText("other transaction")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm void" })).not.toBeInTheDocument();
+  });
+});
+
+// PR #98 review (Jirawat): an archived account kept by an edit is labelled like in the History filter.
+describe("T-VOID-UI-01 (#98 review): archived account kept by an edit", () => {
+  it("is offered with an '(Archived)' label, while other archived accounts are not offered", async () => {
+    const accounts = SEEDED_ACCOUNTS.map((a) =>
+      a.name === "Groceries" || a.name === "Telecom" ? { ...a, archived: true } : { ...a, archived: false },
+    );
+    mockApi({
+      "GET /api/accounts": { body: { accounts } },
+      "GET /api/transactions/12": { body: { transaction: CARD_TX } },
+    });
+    renderAt("/transactions/12/edit");
+
+    const line2 = await screen.findByLabelText("Account for line 2");
+    expect(selectedText("Account for line 2")).toBe("Groceries (Archived)");
+    const names = within(line2)
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(names).not.toContain("Telecom");
+    expect(names).not.toContain("Telecom (Archived)");
+    expect(names).toContain("Dining");
   });
 });
