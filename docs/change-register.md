@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Change and Defect Register
 
-> **Document Version:** 1.0.0  
-> **Date:** 2026-11-24  
-> **Status:** Deliverable 2 checkpoint; covers Lab 5 (deployment), Lab 6 (UAT), Sprint 2 reviews and Lab 7 (maintenance)  
+> **Document Version:** 1.1.0  
+> **Date:** 2026-12-03  
+> **Status:** Deliverable 2 checkpoint; covers Lab 5 (deployment), Lab 6 (UAT), Sprint 2 reviews and Lab 7 (maintenance); Sprint 3 F-12 review (PR #98) added  
 > **Accepted Sprint 1 baseline:** `v0.1.0` @ `d2be6e7`; Lab 6 accepted release `main` @ `0731479` (Cloud Run `ymom-00007-pkv`)  
 > **Current release candidate:** `v0.3.0-rc.1` @ `65538ae` (Cloud Run `ymom-00010-2xp`)
 
@@ -27,9 +27,11 @@ means the fix is merged to `main`, deployed and re-tested; **Remaining** items h
 | CR-09 | Process, 23 Nov | Deployment | PR #82 (Sprint 2 evidence, docs only) was merged into `main` instead of staging and triggered a redeploy | Accepted: same code as `v0.2.0`; recorded, later records go to staging first | Resolved | `main` @ `249eb2d`, `ymom-00009-dd6` | Deploy run 45119065635 smoke PASS |
 | CR-10 | Process, 24 Nov | `Sprint-3/staging` | The Deliverable 2 records commit `917827a` was committed on the local staging branch and pushed straight to `Sprint-3/staging` (with merge `e1c4cb0` bringing in #95) instead of through a reviewed PR | Keep the commits (no history rewrite); Jirawat reviews them in the release PR to `main`; create the branch before committing | Resolved when the release PR is approved | Release PR `Sprint-3/staging → main` | Review recorded on the release PR |
 | L7-01 | Lab 7 change request, #64 (TA approved 24 Nov) | F-04 FR-TX-01/02 (and F-07, F-08 save path); new BR-14 | Old rule: a Cash balance may go negative. New rule: a new transaction must not overdraw a Cash account (400 `INSUFFICIENT_FUNDS`) | Approved changed requirement; contract F-04 v1.1 reviewed (#91) before code | Resolved | PRs #91, #92 → PR #93 → `v0.3.0-rc.1` (`65538ae`), `ymom-00010-2xp` | RED 9 failed → GREEN 307 / 307; post-deploy checks 8 / 8 PASS 24 Nov 21:10–21:25 |
+| CR-11 | Review of PR #98 (F-12, Jirawat, 3 Dec) | F-12 UI (`TransactionDetailPage`, `TransactionFormPage`), `docs/srs.md` | (1) Moving from one transaction to another kept the page mounted, so an open Void confirmation or a void error from the first showed on the second; (2) an archived account kept by an edit was not labelled "(Archived)"; (3) SRS header date not updated | Fix before merging #98, test first | Fixed in PR #98 (not yet released) | RED `eac0d20`, GREEN `105b595` on `Issue-S3-03` | Three new T-VOID-UI-01 cases PASS; server 331, client 123, E2E 14 PASS |
 | TD-1 | Lab 7 Part C metrics | All journeys (NFR test coverage) | Playwright E2E (13 tests) runs only locally, not in CI | Add an E2E CI job as a required check | Remaining | Before the F-12 PR (#85) | — |
 | TD-2 | Lab 7 review | BR-14 concurrency | No automated test of two concurrent payments from one Cash account | Add one parallel-request API test | Remaining | With F-12 (#85) | — |
 | TD-3 | Lab 7 deploy log | Smoke test | Deploy smoke skips the login step (no smoke credentials) | Add a synthetic smoke user and its secret | Remaining | Before S3-06 (#88) | — |
+| TD-6 | Review of PR #98 (Jirawat) | BR-16 under concurrency | A transaction write reads `archivedAt` before it locks the account rows, and archiving does not lock the account row, so an archive at the same instant as a save can let one transaction onto a just-archived account (pre-existing in POST since F-06) | Accepted as low-risk debt: needs two requests in the same moment; the account keeps its history and balance rules | Remaining | Lock account rows `FOR UPDATE` in the archive route and read `archivedAt` after the write's lock | — |
 
 No defect of any severity is open at this checkpoint (open Issues are the planned features #85–#88 and the Lab 7
 record #64).

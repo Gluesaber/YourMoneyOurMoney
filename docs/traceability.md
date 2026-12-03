@@ -100,7 +100,10 @@ reports (BR-17), edit page `/transactions/:id/edit`, Void with confirmation, "Sh
 passed (T-VOID-API-06 already passes: the unknown routes were 404 and the role checks already applied), client 6 failed /
 114 passed, E2E 1 failed / 13 passed. GREEN: server 331 / 331, client 120 / 120, E2E 14 / 14, lint · format · types clean;
 `prisma migrate diff` migrations vs schema: no difference. The strict-shape tests T-TX-API-01 and the history shape test
-gained `voidedAt` / `updatedAt` (contract §3), and the `toWhere` unit test gained `voidedAt: null`.
+gained `voidedAt` / `updatedAt` (contract §3), and the `toWhere` unit test gained `voidedAt: null`. Review of PR #98
+(Jirawat, changes requested 3 Dec): Void confirmation and void error carried over to another transaction, and a kept
+archived account was not labelled — three more T-VOID-UI-01 cases, RED `eac0d20` (client 3 failed / 120 passed), GREEN
+`105b595` (server 331 / 331, client 123 / 123, E2E 14 / 14, lint · format · types clean); register CR-11, TD-6.
 
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
