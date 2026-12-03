@@ -20,9 +20,12 @@ export function TransactionDetailPage() {
   const [voiding, setVoiding] = useState(false);
   const [voidError, setVoidError] = useState<unknown>(null);
 
+  // Moving to another transaction keeps this page mounted, so every per-transaction state is reset with it (#98).
   useEffect(() => {
     setTx(loaded);
     setFavoriteError(null);
+    setConfirmingVoid(false);
+    setVoidError(null);
   }, [loaded]);
 
   async function confirmVoid() {

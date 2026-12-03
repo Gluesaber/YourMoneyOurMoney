@@ -400,6 +400,8 @@ function AccountOptions({ accounts }: { accounts: Account[] }) {
             .map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
+                {/* Only an edit offers archived accounts (the ones it already uses); labelled as in History (#98). */}
+                {a.archived ? " (Archived)" : ""}
               </option>
             ))}
         </optgroup>
