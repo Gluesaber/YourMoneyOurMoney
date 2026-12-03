@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.3.0  
 > **Date:** 2026-12-03  
-> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) specified for Sprint 3, not yet implemented  
+> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) implemented (S3-05, #87)  
 > **Project Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)  
 > **Authors:** Track A (Identity & Administration) & Track B (Ledger & Reporting)
 
@@ -181,14 +181,15 @@ added by F-12 in Sprint 3 (#85); BR-14 also applies to edits and voids.
 - **Actor:** System.
 
 #### FR-AUTH-07: Password Modification and Account Security (Sprint 3) [Added by Team]
-- **Description:** An authenticated user or administrator can update their own account password by verifying their current password and providing a new valid password (`POST /api/auth/change-password`). *(Team addition: self-service password change, see Decision Log DL-09).*
+- **Description:** An authenticated user or administrator can view their session start/expiry timestamps (`GET /api/auth/me`: `sessionStartedAt`, `sessionExpiresAt`) and update their own account password (`POST /api/auth/change-password`) on `/profile` by verifying their current password and supplying a new password of 8–128 non-whitespace characters different from the current one. On success, `User.passwordHash` is updated (bcryptjs cost 10), every other active session row for that user in PostgreSQL is revoked, and the current session ID is regenerated while preserving `loginAt` (keeping the 24-hour session lifetime). *(Team addition: self-service password change, see Decision Log DL-09; contract `docs/sprints/sprint-3/F-14-password-change.md`).*
 - **Actor:** User, Administrator.
 - **Business Rules:** BR-06.
-- **Target Sprint:** Sprint 3.
-- **Outputs:** HTTP 200 OK.
+- **Target Sprint:** Sprint 3 (Feature F-14, S3-05 #87). Implemented.
+- **Outputs:** HTTP 200 `{ id, username, role }` with regenerated session cookie.
 - **Error Handling:**
-  - Incorrect current password → 401 `INVALID_CREDENTIALS`.
-  - Non-conforming new password → 400 `VALIDATION_ERROR`.
+  - Unauthenticated request → 401 `UNAUTHENTICATED`.
+  - Incorrect current password → 400 `INVALID_CURRENT_PASSWORD`.
+  - Non-conforming new password or equal to current → 400 `VALIDATION_ERROR`.
 
 
 ---

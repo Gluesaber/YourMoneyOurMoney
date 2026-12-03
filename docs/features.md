@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.3.0  
 > **Date:** 2026-11-24  
-> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13 implemented (S3-04, #86); F-14 specified, not yet implemented  
+> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13 implemented (S3-04, #86); F-14 implemented (S3-05, #87)  
 > **Product Scope:** Sprint 1, Sprint 2, and Sprint 3  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
@@ -27,7 +27,7 @@ This document provides a comprehensive inventory of all product features across 
 | **F-11** | Financial Reports & Periodic Spending Summaries | **Sprint 3** | Track B (Harit) | Implemented (S3-02, #84) | Monthly income vs expense & category reports (brief), plus visual charts `[Added by Team]` (DL-09) |
 | **F-12** | Transaction Editing, Voiding & Audit Corrections | **Sprint 3** | Track B (Harit) | Implemented (S3-03, #85) | Revise transaction notes/lines, void transactions with rollback |
 | **F-13** | Data Export (CSV & JSON) [Added by Team] | **Sprint 3** | Track A (Jirawat) | Implemented (S3-04, #86) | Export filtered transaction CSV and full account/ledger JSON backup (DL-09) |
-| **F-14** | User Profile & Security Settings [Added by Team] | **Sprint 3** | Track A (Jirawat) | Specified (contract v0.2, #89); implementation pending (S3-05, #87) | Self-service password change and session review (DL-09) |
+| **F-14** | User Profile & Security Settings [Added by Team] | **Sprint 3** | Track A (Jirawat) | Implemented (S3-05, #87) | Self-service password change, other-session revocation, and `/me` session timestamps (DL-09) |
 
 ---
 
@@ -313,15 +313,16 @@ This document provides a comprehensive inventory of all product features across 
 ### F-14: User Profile & Security Settings [Added by Team]
 - **Target Sprint:** Sprint 3
 - **Track Owner:** Track A (Jirawat)
-- **Status:** Specified (contract `docs/sprints/sprint-3/F-14-password-change.md` v0.2, #89); implementation pending (S3-05, #87)
+- **Status:** Implemented (S3-05, #87; contract `docs/sprints/sprint-3/F-14-password-change.md` v0.2)
 - **User Story:**  
   *As a user or administrator, I want to change my password and view my active session details, so that I can maintain my account security.*
 - **Detailed Capabilities:**
-  - Password update endpoint (`POST /api/auth/change-password`) verifying existing password and hashing new password with `bcryptjs`.
-  - Revoke other active sessions upon password reset.
+  - Password update endpoint (`POST /api/auth/change-password`) verifying existing password (`400 INVALID_CURRENT_PASSWORD`), rejecting matching/invalid passwords (`400 VALIDATION_ERROR`), hashing new password with `bcryptjs` cost 10, revoking all other PostgreSQL sessions for the user in one transaction, and regenerating the current session while keeping `loginAt`.
+  - Session start/expiry timestamps (`sessionStartedAt`, `sessionExpiresAt`) returned on `GET /api/auth/me`.
 - **Mapped FRs:** FR-AUTH-07, FR-AUTH-06.
 - **Mapped BRs:** BR-06.
 - **API Endpoints:**
   - `POST /api/auth/change-password`
-- **UI Components:** `ProfileSettingsPage`, `ChangePasswordForm`.
-- **Dependencies:** F-01.
+  - `GET /api/auth/me`
+- **UI Components:** `ProfilePage` (`/profile`, accessible to both `USER` and `ADMIN` via `<RequireAuth>` and the navbar `Profile` link).
+- **Dependencies:** F-01, F-02.

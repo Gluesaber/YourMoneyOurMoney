@@ -2,7 +2,7 @@
 
 > **Status:** Sprint 1 baseline, revised for Sprint 2 (F-06 accounts, F-07 transfers, F-08 loans, F-09 search, F-10
 > favorites; verified at `a8d6b06`, S2-07) and for Sprint 3 F-11 reports (#84) and Lab 7 BR-14 (#64), released in
-> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), and for F-13 data export (S3-04, #86). F-14 design is in its Sprint 3 contract and is added here when implemented. Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
+> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), for F-13 data export (S3-04, #86), and for F-14 self-service password change (S3-05, #87). Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
 > against them, and any change needs a PR reviewed by both members. Sections 1 and 8 were added in **S1-09**.
 > Business-rule IDs (BR-xx) are defined in `docs/srs.md` (S1-03); they are quoted here for convenience.
 > The sprint-by-sprint feature allocation is in `docs/sprints/plan.md`.
@@ -107,6 +107,7 @@ data-side features can be tested without depending on the login feature.
 | `/transactions/:id` | USER | One transaction with its lines; Edit and Void (F-12) | S1-14, S3-03 (#85) |
 | `/transactions/:id/edit` | USER | Transaction form in edit mode (F-12) | S3-03 (#85) |
 | `/admin/users` | ADMIN | User list with enable/disable | S1-08 |
+| `/profile` | any logged in (`USER` or `ADMIN`) | Profile, session times, and change password (F-14) | S3-05 (#87) |
 | `*` | any | Not found | S1-01 |
 
 The S1-14 routes are the planned shape; S1-10's UI spec may adjust them.
@@ -286,7 +287,7 @@ Recorded in `docs/sprints/sprint-1/F-04-transactions.md` §8:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `ALLOCATION_MISMATCH`, `INVALID_ACCOUNT_TYPE`, `SELF_DISABLE_NOT_ALLOWED`, `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS`, `ACCOUNT_ARCHIVED`, `ACCOUNT_NOT_EMPTY` (F-06), `INSUFFICIENT_FUNDS` (L7-01), `TRANSACTION_VOIDED` (F-12) |
+| 400 | `VALIDATION_ERROR`, `ALLOCATION_MISMATCH`, `INVALID_ACCOUNT_TYPE`, `SELF_DISABLE_NOT_ALLOWED`, `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS`, `ACCOUNT_ARCHIVED`, `ACCOUNT_NOT_EMPTY` (F-06), `INSUFFICIENT_FUNDS` (L7-01), `TRANSACTION_VOIDED` (F-12), `INVALID_CURRENT_PASSWORD` (F-14) |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
 | 403 | `FORBIDDEN`, `ACCOUNT_DISABLED` |
 | 404 | `NOT_FOUND` |
@@ -301,7 +302,8 @@ New codes are added to `server/src/lib/errors.ts` **and** this table in the same
 |---|---|---|---|---|
 | POST | `/api/auth/login` | anonymous | A | S1-05 |
 | POST | `/api/auth/logout` | any logged in | A | S1-05 |
-| GET | `/api/auth/me` | any logged in | A | S1-05 |
+| GET | `/api/auth/me` | any logged in | A | S1-05, S3-05 (#87) |
+| POST | `/api/auth/change-password` | any logged in | A | S3-05 (#87) |
 | GET | `/api/admin/users` | ADMIN | A | S1-07 |
 | PATCH | `/api/admin/users/:id` | ADMIN | A | S1-07 |
 | GET | `/api/accounts` | USER | B | S1-11 |
@@ -336,7 +338,8 @@ rename or remove anything below without a PR reviewed by both members.
 |---|---|---|---|
 | `POST /api/auth/login` | `{ username, password }` | `200 { id, username, role }` + cookie | 400 `VALIDATION_ERROR`, 401 `INVALID_CREDENTIALS`, 403 `ACCOUNT_DISABLED` |
 | `POST /api/auth/logout` | — | `204` | 401 |
-| `GET /api/auth/me` | — | `200 { id, username, role }` | 401 |
+| `GET /api/auth/me` | — | `200 { id, username, role, sessionStartedAt, sessionExpiresAt }` | 401 |
+| `POST /api/auth/change-password` | `{ currentPassword, newPassword }` | `200 { id, username, role }` + regenerated cookie (`loginAt` preserved; other sessions revoked) | 400 `VALIDATION_ERROR` / `INVALID_CURRENT_PASSWORD`, 401 |
 
 **Admin**
 
