@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, homePathFor, useAuth } from "./auth/AuthContext.js";
-import { RequireRole } from "./auth/RequireRole.js";
+import { RequireAuth, RequireRole } from "./auth/RequireRole.js";
 import { Layout } from "./components/Layout.js";
 import { LoginPage } from "./pages/LoginPage.js";
+import { ProfilePage } from "./pages/ProfilePage.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { OpeningBalancePage } from "./pages/OpeningBalancePage.js";
 import { AccountsPage } from "./pages/AccountsPage.js";
@@ -57,6 +58,16 @@ export function AppRoutes() {
             <RequireRole role="ADMIN">
               <AdminUsersPage />
             </RequireRole>
+          }
+        />
+
+        {/* Shared authenticated */}
+        <Route
+          path="profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
           }
         />
 

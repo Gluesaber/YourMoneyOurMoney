@@ -1,10 +1,13 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { admin, alice, mockApi, renderAt } from "./renderApp.js";
+import type { CurrentUser } from "../src/auth/AuthContext.js";
+import { alice, mockApi, renderAt } from "./renderApp.js";
 
 // F-14 §5 & §7 (T-PROF-UI-01) — Profile page, session info and change-password form.
 afterEach(() => vi.unstubAllGlobals());
+
+const admin: CurrentUser = { id: 3, username: "admin", role: "ADMIN" };
 
 const ME_ALICE = {
   id: 1,
@@ -23,7 +26,7 @@ describe("T-PROF-UI-01: ProfilePage and Change Password form", () => {
       },
     });
     const user = userEvent.setup();
-    renderAt("/profile", { user: alice });
+    renderAt("/profile", alice);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
     expect(await screen.findByText(/Signed in at/i)).toHaveTextContent(/session ends at/i);
@@ -78,7 +81,7 @@ describe("T-PROF-UI-01: ProfilePage and Change Password form", () => {
       },
     });
     const user = userEvent.setup();
-    renderAt("/profile", { user: alice });
+    renderAt("/profile", alice);
 
     const currentInput = await screen.findByLabelText("Current password");
     const newInput = screen.getByLabelText("New password");
@@ -95,17 +98,20 @@ describe("T-PROF-UI-01: ProfilePage and Change Password form", () => {
     expect(confirmInput).toHaveValue("");
   });
 
-  it("allows ADMIN on /profile and redirects anonymous visitors to /login", async () => {
+  it("allows ADMIN on /profile with link back to /admin/users", async () => {
     mockApi({
       "GET /api/auth/me": {
         body: { ...ME_ALICE, id: 3, username: "admin", role: "ADMIN" },
       },
     });
-    renderAt("/profile", { user: admin });
+    renderAt("/profile", admin);
     expect(await screen.findByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
-    expect(screen.getByText("ADMIN")).toBeInTheDocument();
+    expect(await screen.findByText("ADMIN")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to users" })).toHaveAttribute("href", "/admin/users");
+  });
 
-    renderAt("/profile", { user: null });
+  it("redirects anonymous visitors on /profile to /login", async () => {
+    renderAt("/profile", null);
     expect(await screen.findByRole("heading", { level: 1, name: "Log in" })).toBeInTheDocument();
   });
 });

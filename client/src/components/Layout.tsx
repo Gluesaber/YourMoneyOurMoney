@@ -27,6 +27,9 @@ export function Layout() {
           {user && (
             <div className="d-flex align-items-center gap-3">
               <span className="text-body-secondary small">{user.username}</span>
+              <Link className="btn btn-outline-secondary btn-sm" to="/profile">
+                Profile
+              </Link>
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm"

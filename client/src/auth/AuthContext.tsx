@@ -8,6 +8,8 @@ export interface CurrentUser {
   id: number;
   username: string;
   role: Role;
+  sessionStartedAt?: string;
+  sessionExpiresAt?: string;
 }
 
 export interface AuthState {
