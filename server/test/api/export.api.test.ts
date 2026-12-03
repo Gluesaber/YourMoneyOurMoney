@@ -206,6 +206,11 @@ describe("F-13 Data export (CSV and JSON)", () => {
     const dining = (await accountOf("alice", "Dining")).id;
     const groceries = (await accountOf("alice", "Groceries")).id;
 
+    await alice
+      .put(`/api/accounts/${bank}/opening-balance`)
+      .send({ openingBalance: 1_000_000, openingDate: "2026-11-01" })
+      .expect(200);
+
     const trickyNote = 'ข้าว, "ผัด"\nกะเพรา';
     const trickyTx = (
       await alice
@@ -419,6 +424,10 @@ describe("F-13 Data export (CSV and JSON)", () => {
     // Seed one Alice transaction so header-only check proves Bob's accountId filters everything out.
     const aliceBankId = (await accountOf("alice", "Bank")).id;
     const aliceDiningId = (await accountOf("alice", "Dining")).id;
+    await alice
+      .put(`/api/accounts/${aliceBankId}/opening-balance`)
+      .send({ openingBalance: 1_000_000, openingDate: "2026-11-01" })
+      .expect(200);
     await alice
       .post("/api/transactions")
       .send({
