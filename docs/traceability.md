@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.13.0  
 > **Date:** 2026-12-03  
-> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; F-13, F-14 specified, not implemented  
+> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; Sprint 3 F-13 (#86) implemented (unit & UI verified locally, API/E2E pending DB/CI); F-14 specified, not implemented  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
 This document traces requirements → features → sprints → acceptance criteria → tests → results. Acceptance criteria
@@ -105,6 +105,17 @@ gained `voidedAt` / `updatedAt` (contract §3), and the `toWhere` unit test gain
 archived account was not labelled — three more T-VOID-UI-01 cases, RED `eac0d20` (client 3 failed / 120 passed), GREEN
 `105b595` (server 331 / 331, client 123 / 123, E2E 14 / 14, lint · format · types clean); register CR-11, TD-6.
 
+**Sprint 3 F-13 (S3-04 #86, 2026-12-03)** on `Issue-S3-04` (contract v0.2 from #89, RED `544ef72`, base
+`Sprint-3/staging` @ `8e18ab4`, GREEN `c73dcf7`): `server/src/services/export.ts` (`csvField` OWASP formula guard + RFC
+4180 quoting, `satangToThbString`, `toCsv` with UTF-8 BOM + CRLF, `assertExportSize` 10,000 limit), `GET
+/api/export/transactions.csv` (reuses `transactionQuery.ts`, incl. `favorite` and `includeVoided`) and `GET
+/api/export/backup.json` (reuses `loadLedger`, includes voided rows with `voidedAt`, no credentials or `userId`), plus
+**Export CSV** link in History (`TransactionsPage.tsx`) and **Download backup (JSON)** link on Dashboard
+(`DashboardPage.tsx`). RED: server `typecheck` failed on missing `services/export.js`, client 2 failed / 14 passed. GREEN
+verified locally without DB/Docker: server unit tests 13 / 13 files (154 / 154, incl. 18 in `export.unit.test.ts`),
+client 20 / 20 files (124 / 124, incl. T-EXP-UI-01), lint · format · types · server/client builds clean; DB-backed API
+tests (`T-EXP-API-01..04`, `T-ADM-API-04`) and Playwright E2E (`T-EXP-E2E-01`) await PostgreSQL / CI.
+
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
 Result column: **Pass** = automated tests passing in the run above; **Planned** = not yet implemented.
@@ -156,7 +167,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **FR-HST-01** | Transaction history feed (newest first) | BR-04 | F-05 | 1 | AC-HST-01 | T-HST-API-01, T-HST-UI-01, T-SUM-E2E-01 | **Pass** |
 | **FR-HST-02** | Transaction detail retrieval by ID | BR-04 | F-05 | 1 | AC-HST-02 | T-HST-API-02, T-HST-UI-01, T-HST-UI-03 (#59), S1-15 access E2E | **Pass** |
 | **FR-HST-03** | Transaction search and date filtering | BR-04, BR-05 | F-09 | 2 | AC-HST-04..08 | T-HST-UNIT-01, T-HST-UNIT-02, T-HST-API-04..09, T-HST-UI-02, T-HST-E2E-01 | **Pass** (S2-05, #70) |
-| **FR-HST-04** | Data export in CSV and JSON formats [Added by Team] | BR-03, BR-04 | F-13 | 3 | AC-EXP-01..03 | T-EXP-API-01..02 | Planned |
+| **FR-HST-04** | Data export in CSV and JSON formats [Added by Team] | BR-03, BR-04, BR-05, BR-17 | F-13 | 3 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..04, T-EXP-UI-01, T-EXP-E2E-01 | Unit & UI **Pass** locally; API/E2E pending DB/CI (S3-04, #86) |
 | **FR-SYS-01** | Standardized error envelope `{ error: ... }` | — | Platform | 1 | AC-SYS-01 | errors unit tests, client `api()` tests | **Pass** |
 | **FR-SYS-02** | System health probe endpoint (`/api/health`) | — | Platform | 1 | AC-SYS-02 | harness API tests (health) | **Pass** |
 
@@ -238,7 +249,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 
 | Ref | Topic | Classification | Mapped Specification | Sprint / Justification | Evidence |
 |---|---|---|---|---|---|
-| **T7-TEAM-01** | Data export (CSV, JSON) | Team Addition | FR-HST-04, F-13 | Sprint 3 (DL-09) | T-EXP-API-01..02 (Planned) |
+| **T7-TEAM-01** | Data export (CSV, JSON) | Team Addition | FR-HST-04, F-13 | Sprint 3 (DL-09) | T-EXP-UNIT-01..03, T-EXP-UI-01 (**Pass** locally); T-EXP-API-01..04, T-EXP-E2E-01 (pending DB/CI, S3-04 #86) |
 | **T7-TEAM-02** | Self-service password change | Team Addition | FR-AUTH-07, F-14 | Sprint 3 (DL-09) | T-PROF-API-01..02 (Planned) |
 | **T7-TEAM-03** | Visual spending charts in F-11 | Team Addition | FR-SUM-04, F-11 | Sprint 3 (DL-09) | T-REP-UI-01, T-REP-E2E-01 (**Pass**, S3-02 #84) |
 | **T7-TEAM-04** | Receipt photo uploads | Scope Boundary | SRS §2.2 Exclusion 4 | Excluded (DL-08) | N/A |
@@ -324,3 +335,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | T-VOID-DB-01 (F-12) | `server/test/api/voidMigration.db.test.ts` |
 | T-VOID-UI-01 (F-12) | `client/test/voids.test.tsx` |
 | T-VOID-E2E-01 (F-12) | `e2e/edit-void.spec.ts` |
+| T-EXP-UNIT-01..03 (F-13) | `server/test/unit/export.unit.test.ts` |
+| T-EXP-API-01..04 (F-13) | `server/test/api/export.api.test.ts` (export routes also in `server/test/api/access.api.test.ts`) |
+| T-EXP-UI-01 (F-13) | `client/test/history.test.tsx`, `client/test/dashboard.test.tsx` |
+| T-EXP-E2E-01 (F-13) | `e2e/export.spec.ts` |
