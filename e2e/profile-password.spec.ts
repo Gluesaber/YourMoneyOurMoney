@@ -20,7 +20,7 @@ test.describe("F-14 self-service password change", () => {
 
     const newPassword = "NewDemoPass2026!";
     await page.getByLabel("Current password").fill(DEMO_PASSWORD);
-    await page.getByLabel("New password").fill(newPassword);
+    await page.getByLabel("New password", { exact: true }).fill(newPassword);
     await page.getByLabel("Confirm new password").fill(newPassword);
     await page.getByRole("button", { name: "Save" }).click();
 
