@@ -26,6 +26,9 @@ describe("T-ADM-API-04 (a): unauthenticated requests to protected routes return 
     const checks = [
       await anon.post("/api/auth/logout"),
       await anon.get("/api/auth/me"),
+      await anon
+        .post("/api/auth/change-password")
+        .send({ currentPassword: "x", newPassword: "new-password-123" }),
       await anon.get("/api/accounts"),
       await anon
         .put(`/api/accounts/${aliceBank.id}/opening-balance`)
@@ -256,6 +259,9 @@ describe("disabled-user and deleted-user session enforcement across routes (BR-0
       await aliceAgent.get("/api/export/transactions.csv"),
       await aliceAgent.get("/api/export/backup.json"),
       await aliceAgent.get("/api/summary"),
+      await aliceAgent
+        .post("/api/auth/change-password")
+        .send({ currentPassword: "x", newPassword: "new-password-123" }),
       await aliceAgent.post("/api/auth/logout"),
     ];
 
