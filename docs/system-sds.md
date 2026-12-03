@@ -2,7 +2,7 @@
 
 > **Status:** Sprint 1 baseline, revised for Sprint 2 (F-06 accounts, F-07 transfers, F-08 loans, F-09 search, F-10
 > favorites; verified at `a8d6b06`, S2-07) and for Sprint 3 F-11 reports (#84) and Lab 7 BR-14 (#64), released in
-> `v0.3.0-rc.1` (`65538ae`), and for F-12 edit/void (S3-03, #85). F-13 and F-14 designs are in their Sprint 3 contracts and are added here when implemented. Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
+> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), and for F-13 data export (S3-04, #86). F-14 design is in its Sprint 3 contract and is added here when implemented. Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
 > against them, and any change needs a PR reviewed by both members. Sections 1 and 8 were added in **S1-09**.
 > Business-rule IDs (BR-xx) are defined in `docs/srs.md` (S1-03); they are quoted here for convenience.
 > The sprint-by-sprint feature allocation is in `docs/sprints/plan.md`.
@@ -319,6 +319,8 @@ New codes are added to `server/src/lib/errors.ts` **and** this table in the same
 | GET | `/api/summary` | USER | B | S1-13 |
 | GET | `/api/reports/monthly` | USER | B | S3-02 (#84) |
 | GET | `/api/reports/category-breakdown` | USER | B | S3-02 (#84) |
+| GET | `/api/export/transactions.csv` | USER | A | S3-04 (#86) |
+| GET | `/api/export/backup.json` | USER | A | S3-04 (#86) |
 | GET | `/api/health` | anonymous | shared | S1-01 |
 | GET | `/api/ready` | anonymous | shared | L5-02 |
 | POST | `/api/test/login-as` | **test only** (`NODE_ENV=test`) | shared | S1-01 |
@@ -422,6 +424,20 @@ GET /api/reports/category-breakdown?startDate=2026-11-01&endDate=2026-11-30&type
 ```
 
 Only INCOME / EXPENSE lines of non-voided transactions count, by transaction date (BR-08, BR-17). `share` is in basis points (10,000 = 100 %).
+
+**Export (F-13, `docs/sprints/sprint-3/F-13-export.md`)**
+
+```
+GET /api/export/transactions.csv?<F-09/F-10/F-12 params>   // limit 10,000 transactions; RFC 4180 + UTF-8 BOM + formula guard
+→ 200 text/csv; charset=utf-8 · attachment filename="ymom-transactions-<range|all>.csv"
+
+GET /api/export/backup.json                                 // limit 10,000 transactions; includes voided rows, no userId/hash
+→ 200 application/json; charset=utf-8 · attachment filename="ymom-backup.json"
+  { "format": "ymom-backup", "version": 1, "exportedAt": "<ISO>", "username": "alice",
+    "accounts": [ { "id", "name", "type", "subtype", "openingBalance", "openingDate", "archived", "balance" } ],
+    "transactions": [ { "id", "kind", "date", "sourceAccountId", "totalAmount", "note", "isFavorite", "voidedAt", "lines": [{ "accountId", "amount" }] } ] }
+→ 400 VALIDATION_ERROR · 401 · 403
+```
 
 ---
 

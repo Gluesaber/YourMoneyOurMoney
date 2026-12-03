@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { getSummary, type Summary } from "../api/finance.js";
+import { exportBackupJsonUrl, getSummary, type Summary } from "../api/finance.js";
 import { FavoritesCard } from "../components/FavoritesCard.js";
 import { Amount, ErrorAlert, Loading, useLoad } from "../components/Feedback.js";
 
@@ -37,6 +37,9 @@ export function DashboardPage() {
           <Link className="btn btn-outline-secondary" to="/reports">
             Reports
           </Link>
+          <a className="btn btn-outline-secondary" href={exportBackupJsonUrl()} download>
+            Download backup (JSON)
+          </a>
         </div>
       </div>
 

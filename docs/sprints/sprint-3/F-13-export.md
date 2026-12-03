@@ -1,6 +1,6 @@
 # F-13 — Data Export: CSV & JSON (Sprint 3 contract) [Added by Team]
 
-> **Status:** v0.2 — reviewed and merged in #89 (contract Issue S3-01 #83) before any F-13 code; implementation Issue S3-04 (#86) not started.
+> **Status:** v0.2 contract merged in #89 (S3-01 #83); implemented in S3-04 (#86) on `Issue-S3-04` (RED `544ef72` → GREEN `c73dcf7`; unit & UI tests pass locally; API & E2E suites pending PostgreSQL/CI).
 > **Requirements:** FR-HST-04 · BR-03, BR-04, BR-05 · NFR-SEC-01, NFR-SEC-03 · DL-09
 > **Depends on:** F-05, F-09 (filter params), F-12 (voided flag).
 > **IDs:** `AC-EXP-01…`, `T-EXP-API-01…` as reserved in `docs/traceability.md`.
@@ -109,10 +109,10 @@ Regression kept: T-HST-* (shared query parser), T-ACC-API-01 (balances), access 
 
 ## 9. Definition of Done
 
-- [ ] T-EXP-UNIT-01…03, T-EXP-API-01…04 pass (`npm --prefix server test`); T-EXP-UI-01 passes (`npm --prefix client test`); T-EXP-E2E-01 passes
-- [ ] Each test seen failing before the implementation (RED commit before GREEN)
-- [ ] Lint, format, type check pass; existing regression green
-- [ ] SRS FR-HST-04, System SDS §5 (new routes), `traceability.md` updated
+- [ ] T-EXP-UNIT-01…03, T-EXP-API-01…04 pass (`npm --prefix server test`); T-EXP-UI-01 passes (`npm --prefix client test`); T-EXP-E2E-01 passes *(T-EXP-UNIT-01…03 and T-EXP-UI-01 verified passing locally; T-EXP-API-01…04 and T-EXP-E2E-01 pending PostgreSQL/CI)*
+- [x] Each test seen failing before the implementation (RED commit `544ef72` before GREEN `c73dcf7`)
+- [x] Lint, format, type check, server/client unit suites and production builds pass locally
+- [x] SRS FR-HST-04, System SDS §5 (new routes), `features.md` and `traceability.md` updated
 - [ ] PR into `Sprint-3/staging` reviewed and approved by the teammate
 
 ## 10. Version history
@@ -121,3 +121,4 @@ Regression kept: T-HST-* (shared query parser), T-ACC-API-01 (balances), access 
 |---|---|---|---|---|
 | 0.1 | 2026-11-23 | `8db8a8d` | #89 / S3-01 (#83) | First draft for review (drafted 2026-11-22, refreshed against the Sprint 2 code 2026-11-23) |
 | 0.2 | 2026-11-23 | — | #89 review (Jirawat) | R7 limit gets AC-EXP-06 and T-EXP-UNIT-03 (pure `assertExportSize` with an injected limit, so no 10,000-row fixture is needed) |
+| 0.3 | 2026-12-03 | `c73dcf7` | S3-04 (#86) | Implemented `export.ts`, `export.routes.ts`, History **Export CSV** and Dashboard **Download backup (JSON)** (RED `544ef72`) |

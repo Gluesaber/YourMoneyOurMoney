@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.3.0  
 > **Date:** 2026-12-03  
-> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04, FR-AUTH-07 (F-13, F-14) specified for Sprint 3, not yet implemented  
+> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) specified for Sprint 3, not yet implemented  
 > **Project Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)  
 > **Authors:** Track A (Identity & Administration) & Track B (Ledger & Reporting)
 
@@ -442,10 +442,10 @@ added by F-12 in Sprint 3 (#85); BR-14 also applies to edits and voids.
 - **Target Sprint:** Sprint 2 (Feature F-09).
 
 #### FR-HST-04: Data Export in CSV and JSON Formats (Sprint 3) [Added by Team]
-- **Description:** A User can export their transaction records and summary balances in CSV and JSON formats for offline archiving.
+- **Description:** A User can download their own filtered transaction history as an RFC 4180 CSV with UTF-8 BOM (`GET /api/export/transactions.csv`, reusing F-09/F-10/F-12 filters, OWASP formula-injection guard on text cells, both `amount_thb` and `amount_satang`, and a 10,000-transaction limit) or a complete JSON backup (`GET /api/export/backup.json`) of their accounts with current balances, transactions and lines (including voided transactions, excluding credentials and `userId`). Exported in the UI via **Export CSV** on the History page and **Download backup (JSON)** on the Dashboard. Contract: `docs/sprints/sprint-3/F-13-export.md`.
 - **Actor:** User.
-- **Business Rules:** BR-03, BR-04.
-- **Target Sprint:** Sprint 3.
+- **Business Rules:** BR-03, BR-04, BR-05, BR-17.
+- **Target Sprint:** Sprint 3 (Feature F-13, S3-04 #86). Implemented.
 
 ---
 

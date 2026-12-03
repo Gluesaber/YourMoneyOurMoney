@@ -2,7 +2,7 @@
 
 > **Document Version:** 1.3.0  
 > **Date:** 2026-11-24  
-> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13, F-14 specified, not yet implemented  
+> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13 implemented (S3-04, #86); F-14 specified, not yet implemented  
 > **Product Scope:** Sprint 1, Sprint 2, and Sprint 3  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
@@ -26,7 +26,7 @@ This document provides a comprehensive inventory of all product features across 
 | **F-10** | Favorite & Duplicate Transactions | **Sprint 2** | Track A (Jirawat) | Implemented (S2-06, #71) | Quick re-entry, star and view favorite transactions, duplicate draft dated today |
 | **F-11** | Financial Reports & Periodic Spending Summaries | **Sprint 3** | Track B (Harit) | Implemented (S3-02, #84) | Monthly income vs expense & category reports (brief), plus visual charts `[Added by Team]` (DL-09) |
 | **F-12** | Transaction Editing, Voiding & Audit Corrections | **Sprint 3** | Track B (Harit) | Implemented (S3-03, #85) | Revise transaction notes/lines, void transactions with rollback |
-| **F-13** | Data Export (CSV & JSON) [Added by Team] | **Sprint 3** | Track A (Jirawat) | Specified (contract v0.2, #89); implementation pending (S3-04, #86) | Export transaction ledgers and account statements (DL-09) |
+| **F-13** | Data Export (CSV & JSON) [Added by Team] | **Sprint 3** | Track A (Jirawat) | Implemented (S3-04, #86) | Export filtered transaction CSV and full account/ledger JSON backup (DL-09) |
 | **F-14** | User Profile & Security Settings [Added by Team] | **Sprint 3** | Track A (Jirawat) | Specified (contract v0.2, #89); implementation pending (S3-05, #87) | Self-service password change and session review (DL-09) |
 
 ---
@@ -293,20 +293,20 @@ This document provides a comprehensive inventory of all product features across 
 ### F-13: Data Export (CSV & JSON) [Added by Team]
 - **Target Sprint:** Sprint 3
 - **Track Owner:** Track A (Jirawat)
-- **Status:** Specified (contract `docs/sprints/sprint-3/F-13-export.md` v0.2, #89); implementation pending (S3-04, #86)
+- **Status:** Implemented (S3-04, #86; contract `docs/sprints/sprint-3/F-13-export.md` v0.2)
 - **User Story:**  
   *As a personal user, I want to export my transaction records and account balances as CSV or JSON files, so that I can backup my data or inspect it in spreadsheet software.*
 - **Detailed Capabilities:**
-  - Export filtered transaction history to RFC 4180 compliant CSV.
-  - Export complete user financial backup as structured JSON.
-  - Monetary values exported in both standard THB decimal format and integer satang.
+  - Export filtered transaction history (`transactionQuery.ts`, incl. F-10 `favorite` and F-12 `includeVoided`) to RFC 4180 compliant CSV with UTF-8 BOM and OWASP formula-injection guard on text cells.
+  - Export complete user financial backup (accounts with balances matching `GET /api/accounts`, all transactions incl. `voidedAt` and lines, no `userId` or credential hashes) as structured JSON, capped at 10,000 transactions per export.
+  - Monetary values in CSV exported in both standard THB decimal format and integer satang.
 - **Mapped FRs:** FR-HST-04.
-- **Mapped BRs:** BR-03, BR-04.
+- **Mapped BRs:** BR-03, BR-04, BR-05, BR-17.
 - **API Endpoints:**
   - `GET /api/export/transactions.csv`
   - `GET /api/export/backup.json`
-- **UI Components:** `ExportModal`, `DownloadCsvButton`.
-- **Dependencies:** F-05, F-09.
+- **UI Components:** **Export CSV** download link in `TransactionsPage` (carrying active filters, disabled while loading); **Download backup (JSON)** link on `DashboardPage`.
+- **Dependencies:** F-05, F-09, F-12.
 
 ---
 

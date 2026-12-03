@@ -43,6 +43,9 @@ describe("T-ADM-API-04 (a): unauthenticated requests to protected routes return 
       // F-12 (S3-03): edit and void.
       await anon.put("/api/transactions/1").send({}),
       await anon.delete("/api/transactions/1"),
+      // F-13 (S3-04): CSV and JSON export.
+      await anon.get("/api/export/transactions.csv"),
+      await anon.get("/api/export/backup.json"),
       await anon.get("/api/summary"),
     ];
 
@@ -105,6 +108,9 @@ describe("T-ADM-API-04 (c): ADMIN calling any financial route returns 403 FORBID
       // F-12 (S3-03): edit and void.
       await adminAgent.put("/api/transactions/1").send({}),
       await adminAgent.delete("/api/transactions/1"),
+      // F-13 (S3-04): CSV and JSON export.
+      await adminAgent.get("/api/export/transactions.csv"),
+      await adminAgent.get("/api/export/backup.json"),
       await adminAgent.get("/api/summary"),
     ];
 
@@ -247,6 +253,8 @@ describe("disabled-user and deleted-user session enforcement across routes (BR-0
       await aliceAgent.get("/api/transactions"),
       await aliceAgent.get("/api/transactions/1"),
       await aliceAgent.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      await aliceAgent.get("/api/export/transactions.csv"),
+      await aliceAgent.get("/api/export/backup.json"),
       await aliceAgent.get("/api/summary"),
       await aliceAgent.post("/api/auth/logout"),
     ];

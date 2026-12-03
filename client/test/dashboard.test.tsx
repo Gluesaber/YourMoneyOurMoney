@@ -68,6 +68,10 @@ describe("DashboardPage", () => {
       "/transactions/new?kind=RECEIVE",
     );
     expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("href", "/transactions");
+    expect(screen.getByRole("link", { name: "Download backup (JSON)" })).toHaveAttribute(
+      "href",
+      "/api/export/backup.json",
+    );
     expect(screen.getByRole("link", { name: "Set opening balance for Bank" })).toHaveAttribute(
       "href",
       "/accounts/1/opening-balance",
