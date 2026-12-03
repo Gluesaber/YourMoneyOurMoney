@@ -80,6 +80,8 @@ describe("POST /api/transactions — accepted", () => {
       totalAmount: 3_000_000,
       note: null,
       isFavorite: false,
+      voidedAt: null,
+      updatedAt: expect.any(String),
       source: { id: ids.bank, name: "Bank" },
       lines: [{ accountId: ids.salary, name: "Salary", amount: 3_000_000 }],
     });

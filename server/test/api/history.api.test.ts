@@ -65,6 +65,8 @@ describe("GET /api/transactions", () => {
       totalAmount: 150_000,
       note: null,
       isFavorite: false,
+      voidedAt: null,
+      updatedAt: expect.any(String),
       source: { id: (await accountOf("alice", "Credit Card")).id, name: "Credit Card" },
       lines: [
         { accountId: (await accountOf("alice", "Dining")).id, name: "Dining", amount: 90_000 },

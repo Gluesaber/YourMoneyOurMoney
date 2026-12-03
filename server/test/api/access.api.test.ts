@@ -40,6 +40,9 @@ describe("T-ADM-API-04 (a): unauthenticated requests to protected routes return 
       await anon.get("/api/transactions"),
       await anon.get("/api/transactions/1"),
       await anon.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      // F-12 (S3-03): edit and void.
+      await anon.put("/api/transactions/1").send({}),
+      await anon.delete("/api/transactions/1"),
       await anon.get("/api/summary"),
     ];
 
@@ -99,6 +102,9 @@ describe("T-ADM-API-04 (c): ADMIN calling any financial route returns 403 FORBID
       await adminAgent.get("/api/transactions"),
       await adminAgent.get("/api/transactions/1"),
       await adminAgent.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      // F-12 (S3-03): edit and void.
+      await adminAgent.put("/api/transactions/1").send({}),
+      await adminAgent.delete("/api/transactions/1"),
       await adminAgent.get("/api/summary"),
     ];
 
