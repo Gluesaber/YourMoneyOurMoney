@@ -22,7 +22,7 @@ async function bankBalance(agent: SuperAgentTest): Promise<number> {
 }
 
 describe("Concurrent writes (TD-2)", () => {
-  it("BR-14: two parallel payments that only one balance can cover → exactly one 201 and one 400 INSUFFICIENT_FUNDS", async () => {
+  it("T-CONC-API-01 (BR-14): two parallel payments that only one balance can cover → exactly one 201 and one 400 INSUFFICIENT_FUNDS", async () => {
     const alice = await agentAs("alice");
     const [bank, dining, groceries] = await Promise.all(
       ["Bank", "Dining", "Groceries"].map(async (n) => (await accountOf("alice", n)).id),
@@ -50,7 +50,7 @@ describe("Concurrent writes (TD-2)", () => {
     expect(await bankBalance(alice)).toBe(40_000);
   });
 
-  it("BR-17: two parallel voids of one transaction → exactly one 200 and one 400 TRANSACTION_VOIDED", async () => {
+  it("T-CONC-API-02 (BR-17): two parallel voids of one transaction → exactly one 200 and one 400 TRANSACTION_VOIDED", async () => {
     const alice = await agentAs("alice");
     const [bank, salary] = await Promise.all(
       ["Bank", "Salary"].map(async (n) => (await accountOf("alice", n)).id),
@@ -82,7 +82,7 @@ describe("Concurrent writes (TD-2)", () => {
   // `archivedAt` before it locks anything. A transfer into a Wallet at the moment the Wallet is archived could then
   // leave an archived Cash account holding money (BR-16: archive only at balance 0). Repeated, because a race does not
   // happen on every attempt.
-  it("BR-16: archiving a Wallet while a transfer into it is saved never leaves an archived account with money", async () => {
+  it("T-CONC-API-03 (BR-16, TD-6): archiving a Wallet while a transfer into it is saved never leaves an archived account with money", async () => {
     const alice = await agentAs("alice");
     const bank = (await accountOf("alice", "Bank")).id;
     await alice
@@ -129,7 +129,7 @@ describe("Concurrent writes (TD-2)", () => {
   // each holds a pooled database connection; past Prisma's default 2 s wait the rest failed with 500 INTERNAL_ERROR
   // (P2028). Every request must instead get a real answer: saved, or refused by BR-14. 3,000 existing transactions make
   // each save hold its lock long enough for the queue to build, as in the measurement.
-  it("50 parallel payments from one Bank: every response is 201 or 400 INSUFFICIENT_FUNDS (never 500), and exactly the affordable ones are saved", async () => {
+  it("T-CONC-API-04 (NFR-PERF-01): 50 parallel payments from one Bank: every response is 201 or 400 INSUFFICIENT_FUNDS (never 500), and exactly the affordable ones are saved", async () => {
     const alice = await agentAs("alice");
     const user = await prisma.user.findUniqueOrThrow({ where: { username: "alice" } });
     const [bank, card, dining] = await Promise.all(

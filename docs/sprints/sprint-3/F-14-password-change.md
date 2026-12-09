@@ -1,6 +1,6 @@
 # F-14 — User Profile & Security Settings: Password Change (Sprint 3 contract) [Added by Team]
 
-> **Status:** v0.2 contract merged in #89 (S3-01 #83); implemented in S3-05 (#87) on `Issue-S3-05` (RED `0f5e166` → GREEN `dcca08a`; client UI & server unit tests pass locally; DB-backed API & E2E suites pending PostgreSQL/CI).
+> **Status:** v0.2 contract merged in #89 (S3-01 #83); implemented in S3-05 (#87) on `Issue-S3-05` (RED `0f5e166` → GREEN `dcca08a`; client UI & server unit tests pass locally; the DB-backed API and E2E suites were then verified with PostgreSQL in review of #100 and pass in the S3-06 final candidate run, `docs/sprints/sprint-3/test-results.md`).
 > **Requirements:** FR-AUTH-07, FR-AUTH-06 · BR-06 · NFR-SEC-01, NFR-SEC-02 · DL-09
 > **Depends on:** F-01 (login, sessions, bcrypt), F-02 (disabled users).
 > **IDs:** `AC-PROF-01…`, `T-PROF-API-01…` as reserved in `docs/traceability.md`.
@@ -115,11 +115,11 @@ request), access suite. E2E uses a throwaway seeded user or `resetDb()` so other
 
 ## 9. Definition of Done
 
-- [ ] T-PROF-API-01…05, T-PROF-SEC-01 pass (`npm --prefix server test`); T-PROF-UI-01 passes (`npm --prefix client test`); T-PROF-E2E-01 passes *(T-PROF-UI-01 verified passing locally; T-PROF-API-01…05, T-PROF-SEC-01 and T-PROF-E2E-01 pending PostgreSQL/CI)*
+- [x] T-PROF-API-01…05, T-PROF-SEC-01 pass (`npm --prefix server test`); T-PROF-UI-01 passes (`npm --prefix client test`); T-PROF-E2E-01 passes *(API and E2E verified with PostgreSQL in review of #100 after the locator fix `bcdc84c`, and in the S3-06 final candidate run)*
 - [x] Each test seen failing before the implementation (RED commit `0f5e166` before GREEN `dcca08a`)
 - [x] Lint, format, type check, server unit & client suites and production builds pass locally
 - [x] SRS FR-AUTH-07, System SDS §1/§5 (new route, `/me` fields, error code), `features.md` and `traceability.md` updated
-- [ ] PR into `Sprint-3/staging` reviewed and approved by the teammate
+- [x] PR into `Sprint-3/staging` reviewed and approved by the teammate (#100, Harit: changes requested, then approved; merged 3 Dec)
 
 ## 10. Version history
 

@@ -111,6 +111,9 @@ The same journey runs automatically in `e2e/demo-journey.spec.ts`.
 | End-to-end (Playwright) | `npm run test:e2e` (first time: `npx playwright install chromium`) |
 | Lint | `npm run lint` |
 | Format check | `npm run format:check` |
+| Type check | `npm --prefix server run typecheck`, `npm --prefix client run typecheck` |
+| Client production build | `npm --prefix client run build` |
+| Performance measurements (by hand) | from `server/`: `npx tsx test/perf/bench.ts [requests in flight, default 50]`, `npx tsx test/perf/db-index.ts [transactions, default 100000]` — each uses its own `ymom_perf` database |
 
 Server tests need the Docker database running. They apply migrations to `ymom_test` automatically
 and reset it with `resetDb()` before each test file, so they never touch dev data.
@@ -119,6 +122,21 @@ E2E tests also need only the Docker database. `npm run test:e2e` migrates, empti
 database (`ymom_e2e`, created automatically) and starts its own API and client on ports **3100** and **5174**,
 so it can run while your dev servers are up and never changes dev data. Override the database with
 `E2E_DATABASE_URL` if needed.
+
+CI (`.github/workflows/ci-docker.yml`) runs two jobs on every pull request into `main` or a sprint staging branch:
+`test-and-docker` (server and client tests, lint, format, type checks, Docker build) and `e2e` (Playwright). The deploy
+workflow reuses it, so both must pass before anything is deployed.
+
+## Known defects and limitations
+
+No known defect is open. Recorded limitations and technical debt (details and next actions in
+`docs/change-register.md`):
+
+- Balances are recomputed from all transactions on each request: fast for normal use, but below the NFR-PERF targets at
+  50 simultaneous requests and slow at 100,000 transactions (TD-7, TD-9).
+- Many simultaneous logins queue on bcrypt (TD-8).
+- The deploy smoke test does not log in (TD-3); test files are compiled into the image (TD-5).
+- E2E runs in Chromium only; Firefox and Edge are not tested.
 
 ## 7. Project layout
 

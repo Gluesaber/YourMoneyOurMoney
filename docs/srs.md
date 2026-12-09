@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Software Requirements Specification (SRS)
 
-> **Document Version:** 1.3.0  
-> **Date:** 2026-12-03  
-> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) implemented (S3-05, #87)  
+> **Document Version:** 1.4.0  
+> **Date:** 2026-12-09  
+> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) implemented (S3-05, #87); all requirements verified in the S3-06 final candidate run, with NFR-PERF-01/02 measured below target at the stated load (traceability §5)  
 > **Project Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)  
 > **Authors:** Track A (Identity & Administration) & Track B (Ledger & Reporting)
 
