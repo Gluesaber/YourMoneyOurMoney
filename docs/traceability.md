@@ -168,7 +168,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **FR-AUTH-03** | Retrieve current user profile (`/api/auth/me`) | — | F-01 | 1 | AC-AUTH-05 | T-AUTH-API-03 | **Pass** |
 | **FR-AUTH-04** | Continuous session check on enabled status | BR-06 | F-01 | 1 | AC-AUTH-06 | T-AUTH-UNIT-01, T-AUTH-API-04, T-AUTH-UI-01, T-ADM-API-04 | **Pass** |
 | **FR-AUTH-05** | Session expiration 24 h after login (`loginAt` + `rolling: false`) | — | F-01 | 1 | AC-AUTH-07 | T-AUTH-UNIT-01, T-AUTH-UNIT-02, T-AUTH-API-03 | **Pass** |
-| **FR-AUTH-06** | Credential protection & bcrypt password hashing | — | F-01, F-14 | 1 / 3 | AC-AUTH-08; AC-PROF-05 (Sprint 3) | T-AUTH-UNIT-03, T-AUTH-SEC-01; T-PROF-SEC-01 (Sprint 3) | **Pass** (Sprint 1; Sprint 3 pending DB/CI, S3-05 #87) |
+| **FR-AUTH-06** | Credential protection & bcrypt password hashing | — | F-01, F-14 | 1 / 3 | AC-AUTH-08; AC-PROF-05 (Sprint 3) | T-AUTH-UNIT-03, T-AUTH-SEC-01; T-PROF-SEC-01 (Sprint 3) | **Pass** (Sprint 1; Sprint 3 part S3-05 #87, verified with PostgreSQL in review and in the S3-06 final run) |
 | **FR-AUTH-07** | Self-service password modification [Added by Team] | BR-06 | F-14 | 3 | AC-PROF-01..06 | T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-UI-01, T-PROF-E2E-01 | **Pass** (S3-05, #87; verified with PostgreSQL in review and in the S3-06 final run) |
 | **FR-ADM-01** | Admin listing of all users (no financial data) | BR-05 | F-02 | 1 | AC-ADM-01, AC-ADM-02 | T-ADM-API-01, T-ADM-UI-01, T-ADM-E2E-01 | **Pass** |
 | **FR-ADM-02** | Admin toggle of user active/disabled status | BR-06, BR-07 | F-02 | 1 | AC-ADM-03 | T-ADM-API-02, T-ADM-UI-01, T-ADM-E2E-02 | **Pass** |
@@ -279,8 +279,8 @@ owners and dates in `docs/sprints/plan.md` §6.
 
 | Ref | Topic | Classification | Mapped Specification | Sprint / Justification | Evidence |
 |---|---|---|---|---|---|
-| **T7-TEAM-01** | Data export (CSV, JSON) | Team Addition | FR-HST-04, F-13 | Sprint 3 (DL-09) | T-EXP-UNIT-01..03, T-EXP-UI-01 (**Pass** locally); T-EXP-API-01..04, T-EXP-E2E-01 (pending DB/CI, S3-04 #86) |
-| **T7-TEAM-02** | Self-service password change | Team Addition | FR-AUTH-07, F-14 | Sprint 3 (DL-09) | T-PROF-UI-01 (**Pass** locally); T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-E2E-01 (pending DB/CI, S3-05 #87) |
+| **T7-TEAM-01** | Data export (CSV, JSON) | Team Addition | FR-HST-04, F-13 | Sprint 3 (DL-09) | T-EXP-UNIT-01..03, T-EXP-API-01..04, T-EXP-UI-01, T-EXP-E2E-01 (**Pass**, S3-04 #86; S3-06 final run) |
+| **T7-TEAM-02** | Self-service password change | Team Addition | FR-AUTH-07, F-14 | Sprint 3 (DL-09) | T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-UI-01, T-PROF-E2E-01 (**Pass**, S3-05 #87; S3-06 final run) |
 | **T7-TEAM-03** | Visual spending charts in F-11 | Team Addition | FR-SUM-04, F-11 | Sprint 3 (DL-09) | T-REP-UI-01, T-REP-E2E-01 (**Pass**, S3-02 #84) |
 | **T7-TEAM-04** | Receipt photo uploads | Scope Boundary | SRS §2.2 Exclusion 4 | Excluded (DL-08) | N/A |
 | **T7-TEAM-05** | Multi-currency | Scope Boundary | SRS §2.2 Exclusion 5 | Excluded (THB satang only) | N/A |
