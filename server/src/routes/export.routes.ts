@@ -27,25 +27,30 @@ exportRouter.get(
     const userId = req.user!.id;
     const query = parseTransactionQuery(req.query as Record<string, unknown>);
 
+    const where = toWhere(query, userId);
     const transactions = await getPrisma().transaction.findMany({
-      where: toWhere(query, userId),
+      where,
       orderBy: toOrderBy(query.sort),
       take: MAX_EXPORT_TRANSACTIONS + 1,
-      include: {
-        sourceAccount: { select: { name: true } },
-        lines: {
-          orderBy: { id: "asc" },
-          include: { account: { select: { name: true, type: true } } },
-        },
-      },
+      include: { sourceAccount: { select: { name: true } } },
     });
     assertExportSize(transactions.length);
+    // Lines in a second flat query filtered like the transactions, not a nested `lines` include: Prisma loads nested
+    // rows with one `transactionId IN (…every id…)` list, which PostgreSQL rejected at the 10,000 limit
+    // (T-VOL-API-01, S3-06 #88).
+    const linesOf = groupLines(
+      await getPrisma().transactionLine.findMany({
+        where: { userId, transaction: where },
+        orderBy: { id: "asc" },
+        include: { account: { select: { name: true, type: true } } },
+      }),
+    );
 
     const rows: CsvExportRow[] = transactions.flatMap((tx) => {
       const date = toDateOnly(tx.date);
       const note = tx.note ?? "";
       const voided = tx.voidedAt !== null;
-      return tx.lines.map((line) => ({
+      return (linesOf.get(tx.id) ?? []).map((line) => ({
         transactionId: tx.id,
         date,
         kind: tx.kind,
@@ -82,15 +87,17 @@ exportRouter.get(
         where: { userId },
         orderBy: [{ date: "desc" }, { id: "desc" }],
         take: MAX_EXPORT_TRANSACTIONS + 1,
-        include: {
-          lines: {
-            orderBy: { id: "asc" },
-            select: { accountId: true, amount: true },
-          },
-        },
       }),
     ]);
     assertExportSize(transactions.length);
+    // Every line of the user in one flat query (see the CSV route above).
+    const linesOf = groupLines(
+      await prisma.transactionLine.findMany({
+        where: { userId },
+        orderBy: { id: "asc" },
+        select: { transactionId: true, accountId: true, amount: true },
+      }),
+    );
 
     const accounts = [...ledger.accounts]
       .sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.name.localeCompare(b.name))
@@ -120,7 +127,7 @@ exportRouter.get(
         note: t.note,
         isFavorite: t.isFavorite,
         voidedAt: t.voidedAt ? t.voidedAt.toISOString() : null,
-        lines: t.lines.map((l) => ({ accountId: l.accountId, amount: l.amount })),
+        lines: (linesOf.get(t.id) ?? []).map((l) => ({ accountId: l.accountId, amount: l.amount })),
       })),
     };
 
@@ -129,3 +136,14 @@ exportRouter.get(
     res.status(200).send(JSON.stringify(payload, null, 2));
   }),
 );
+
+// Groups lines by their transaction, keeping their order.
+function groupLines<L extends { transactionId: number }>(lines: L[]): Map<number, L[]> {
+  const byTransaction = new Map<number, L[]>();
+  for (const line of lines) {
+    const list = byTransaction.get(line.transactionId) ?? [];
+    list.push(line);
+    byTransaction.set(line.transactionId, list);
+  }
+  return byTransaction;
+}
