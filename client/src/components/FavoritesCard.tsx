@@ -24,7 +24,7 @@ export function FavoritesCard() {
         </Link>
       </div>
       <div className="table-responsive">
-        <table className="table table-sm align-middle mb-0">
+        <table className="table table-sm table-hover align-middle mb-0">
           <tbody>
             {shown.map((t) => (
               <tr key={t.id}>
@@ -33,7 +33,9 @@ export function FavoritesCard() {
                   <Link to={`/transactions/${t.id}`}>
                     {t.source.name} → {t.lines.map((l) => l.name).join(", ")}
                   </Link>
-                  {t.note && <div className="small text-body-secondary text-truncate">{t.note}</div>}
+                  {t.note && (
+                    <div className="small text-body-secondary text-truncate ymom-note-truncate">{t.note}</div>
+                  )}
                 </td>
                 <td className="text-end">
                   <Amount satang={t.totalAmount} />

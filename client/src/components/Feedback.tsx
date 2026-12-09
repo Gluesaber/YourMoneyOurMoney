@@ -63,5 +63,7 @@ export function todayLocal(): string {
 
 // An amount in baht; negative values are red with a minus sign.
 export function Amount({ satang }: { satang: number }) {
-  return <span className={satang < 0 ? "text-danger" : undefined}>{formatBaht(satang)}</span>;
+  return (
+    <span className={satang < 0 ? "text-danger ymom-tabular" : "ymom-tabular"}>{formatBaht(satang)}</span>
+  );
 }
