@@ -44,43 +44,61 @@ export function LoginPage() {
   }
 
   return (
-    <section className="mx-auto" style={{ maxWidth: 400 }}>
-      <h1 className="h3 mb-2">Log in</h1>
-      <p className="text-muted mb-3">Sign in to YourMoneyOurMoney to manage your balances.</p>
-      <ErrorAlert error={error} />
-      <form onSubmit={(e) => void onSubmit(e)} noValidate>
-        <div className="mb-3">
-          <label htmlFor="login-username" className="form-label">
-            Username
-          </label>
-          <input
-            id="login-username"
-            type="text"
-            className={`form-control ${usernameInvalid ? "is-invalid" : ""}`}
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            aria-invalid={usernameInvalid}
-          />
+    <div className="ymom-login-wrap">
+      <section className="ymom-login-card">
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <span className="ymom-brand-icon" aria-hidden="true">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+            >
+              <rect x="2" y="5" width="20" height="14" rx="3" />
+              <path d="M16 12h4" />
+            </svg>
+          </span>
+          <span className="ymom-serif fw-bold fs-6">YourMoneyOurMoney</span>
         </div>
-        <div className="mb-3">
-          <label htmlFor="login-password" className="form-label">
-            Password
-          </label>
-          <input
-            id="login-password"
-            type="password"
-            className={`form-control ${passwordInvalid ? "is-invalid" : ""}`}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={passwordInvalid}
-          />
-        </div>
-        <button type="submit" className="btn btn-primary w-100" disabled={submitting}>
-          Log in
-        </button>
-      </form>
-    </section>
+        <h1 className="h3 mb-1">Log in</h1>
+        <p className="text-muted small mb-4">Sign in to YourMoneyOurMoney to manage your balances.</p>
+        <ErrorAlert error={error} />
+        <form onSubmit={(e) => void onSubmit(e)} noValidate>
+          <div className="mb-3">
+            <label htmlFor="login-username" className="form-label">
+              Username
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              className={`form-control ${usernameInvalid ? "is-invalid" : ""}`}
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              aria-invalid={usernameInvalid}
+            />
+          </div>
+          <div className="mb-3">
+            <label htmlFor="login-password" className="form-label">
+              Password
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              className={`form-control ${passwordInvalid ? "is-invalid" : ""}`}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={passwordInvalid}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary w-100 py-2" disabled={submitting}>
+            Log in
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }
