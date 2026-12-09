@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Whole-Product Feature Inventory
 
-> **Document Version:** 1.3.0  
-> **Date:** 2026-11-24  
-> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13 implemented (S3-04, #86); F-14 implemented (S3-05, #87)  
+> **Document Version:** 1.4.0  
+> **Date:** 2026-12-09  
+> **Status:** Sprint 1 accepted (`v0.1.0`; Lab 6 UAT on `0731479`); Sprint 2 F-06…F-10 accepted in `v0.2.0` (S2-07, `cd90cb6`); F-04 revised by Lab 7 L7-01 (BR-14); Sprint 3 contracts F-11…F-14 v0.2 merged (#89); F-11 implemented; release candidate `v0.3.0-rc.1` (`65538ae`); F-12 implemented (S3-03, #85); F-13 implemented (S3-04, #86); F-14 implemented (S3-05, #87); F-01…F-14 integrated and verified in the S3-06 final candidate run (`bf3d0ef`)  
 > **Product Scope:** Sprint 1, Sprint 2, and Sprint 3  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 

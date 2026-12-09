@@ -2,7 +2,7 @@
 
 > **Status:** Sprint 1 baseline, revised for Sprint 2 (F-06 accounts, F-07 transfers, F-08 loans, F-09 search, F-10
 > favorites; verified at `a8d6b06`, S2-07) and for Sprint 3 F-11 reports (#84) and Lab 7 BR-14 (#64), released in
-> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), for F-13 data export (S3-04, #86), and for F-14 self-service password change (S3-05, #87). Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
+> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), for F-13 data export (S3-04, #86), for F-14 self-service password change (S3-05, #87), and for S3-06 hardening (#101: account locks, write-transaction limits, flat queries; CI E2E). Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
 > against them, and any change needs a PR reviewed by both members. Sections 1 and 8 were added in **S1-09**.
 > Business-rule IDs (BR-xx) are defined in `docs/srs.md` (S1-03); they are quoted here for convenience.
 > The sprint-by-sprint feature allocation is in `docs/sprints/plan.md`.
@@ -86,7 +86,13 @@ already know. Choices specific to this product are marked ★.
 |---|---|---|---|
 | Unit | Vitest | none | `server/test/unit/`, `client/test/` |
 | API / database | Vitest + Supertest | `ymom_test` (separate from dev), migrated by `test/globalSetup.ts`, reset by `resetDb()` | `server/test/api/` |
-| End to end | Playwright (Chromium) | dev database, seeded | `e2e/` |
+| End to end | Playwright (Chromium) | `ymom_e2e` (own database, created and migrated by `e2e/globalSetup.ts`, re-seeded per spec file) | `e2e/` |
+| Concurrency / volume | Vitest + Supertest | `ymom_test` | `server/test/api/concurrency.api.test.ts`, `volume.api.test.ts` |
+| Measurement (by hand) | `tsx` scripts | `ymom_perf` (own database) | `server/test/perf/` (T-PERF-BENCH-01, T-DB-INDEX-01) |
+
+CI (`ci-docker.yml`) runs `test-and-docker` (server, client, lint, format, typecheck, Docker build) and `e2e` (Playwright on
+its own PostgreSQL service) on every PR into `main` or a sprint staging branch; `deploy.yml` reuses the workflow, so
+both jobs gate every deployment.
 
 API tests log in with `agentAs(username)` through a route that exists only when `NODE_ENV=test` (§5.2), so
 data-side features can be tested without depending on the login feature.
@@ -199,13 +205,15 @@ user, even if application code has a bug.
 | BR-11 source not used as a line | — | ✅ `VALIDATION_ERROR` |
 | BR-12 opening balance only on CASH / LOAN_* | ✅ `Account_openingBalance_allowed_type`, `Account_openingBalance_nonnegative` | ✅ `INVALID_ACCOUNT_TYPE` |
 | BR-13 all-or-nothing save | — | ✅ one `prisma.$transaction` |
-| BR-14 no Cash overdraft (L7-01) | — (balances are computed, not stored) | ✅ `INSUFFICIENT_FUNDS` from `checkCashFunds`, inside the save transaction with the decreased CASH rows locked `FOR UPDATE`; for edits and voids `checkCashCorrection` compares balances with and without the old version, after locking the transaction row and every account either version uses (F-12) |
+| BR-14 no Cash overdraft (L7-01) | — (balances are computed, not stored) | ✅ `INSUFFICIENT_FUNDS` from `checkCashFunds`, inside the save transaction after locking every account the transaction uses `FOR UPDATE` (S3-06); for edits and voids `checkCashCorrection` compares balances with and without the old version, after locking the transaction row and every account either version uses (F-12) |
 | Subtype fits type | ✅ `Account_subtype_matches_type` | (seed data only in Sprint 1) |
 | Account name unique per user | ✅ `Account_userId_name_key` (exact) and `Account_userId_lower_name_key` (ignoring case, migration `add_account_archived_at`; hand-written, Prisma does not track it) | ✅ 409 `ACCOUNT_NAME_TAKEN` (F-06) |
 | BR-15 type fixed once used | — | ✅ `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS` (F-06) |
 | BR-16 archived accounts | — | ✅ `ACCOUNT_ARCHIVED` in `POST /api/transactions` and opening-balance `PUT`; `ACCOUNT_NOT_EMPTY` when archiving a non-zero CASH/LOAN account (F-06); an edit may keep an archived account the transaction already uses (F-12) |
 | BR-17 voided transactions | `voidedAt` column (migration `add_transaction_void_and_update`) | ✅ skipped by `computeBalances`; `voidedAt: null` in history (unless `includeVoided=true`) and report queries; 400 `TRANSACTION_VOIDED` on edit, void or star (F-12) |
 | Cannot delete an account in use | ✅ `ON DELETE RESTRICT` | ✅ 409 `ACCOUNT_IN_USE` (F-06) |
+| Concurrent writes (S3-06) | row locks `SELECT … FOR UPDATE` | ✅ `lockAccounts` (`transactionWrite.ts`): every write locks the user's affected account rows in ascending id order before reading balances or `archivedAt` — transaction saves, edits and voids (after locking the transaction row), archive and opening balance (`accounts.routes.ts`). One lock order, so no deadlock cycle. Every write `$transaction` uses `WRITE_TRANSACTION_OPTIONS` (`prisma.ts`, 30 s wait and timeout), so queued writes succeed or get their real 400 instead of a 500 |
+| Large ledgers (S3-06) | — | ✅ Balances, report lines and exports read transactions and lines in two flat queries joined in code (no nested `IN (…)` list, which PostgreSQL rejected from about 10,000 transactions) |
 
 Services validate **first** so users get a clear 400; the database constraints are the last line of defence.
 CHECK constraints are written by hand in the migration SQL because Prisma cannot declare them; Prisma does
