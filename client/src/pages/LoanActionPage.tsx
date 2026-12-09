@@ -127,120 +127,124 @@ function LoanActionForm(props: {
   }
 
   return (
-    <section style={{ maxWidth: 480 }}>
-      <h1 className="h3">{headingFor(props.action, props.loan.name)}</h1>
-      <p className="text-body-secondary">
-        Current outstanding: {formatBaht(props.outstanding)}. Moving money on a loan never counts as income or
-        expense.
-      </p>
-      <ErrorAlert error={error} />
-      {awaitingConfirm && (
-        <div className="alert alert-warning" role="alert">
-          <p className="mb-2">
-            This is more than the {formatBaht(Math.max(0, props.outstanding))} outstanding.
-          </p>
-          <button
-            type="button"
-            className="btn btn-warning btn-sm"
-            disabled={saving}
-            onClick={() => void submitTransaction()}
-          >
-            Confirm and save
-          </button>
-        </div>
-      )}
-      <form onSubmit={onSubmit} noValidate>
-        <div className="mb-3">
-          <label htmlFor="loan-cash" className="form-label">
-            Cash account
-          </label>
-          <select
-            id="loan-cash"
-            className="form-select"
-            value={cashAccountId}
-            onChange={(e) => {
-              setCashAccountId(e.target.value);
-              setAwaitingConfirm(false);
-            }}
-          >
-            <option value="">Choose an account</option>
-            {props.cashAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} · {formatBaht(a.balance)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="mb-3">
-          <label htmlFor="loan-amount" className="form-label">
-            Amount (THB)
-          </label>
-          <input
-            id="loan-amount"
-            className={`form-control text-end ${amountInvalid ? "is-invalid" : ""}`}
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value);
-              setAwaitingConfirm(false);
-            }}
-            aria-invalid={amountInvalid}
-            aria-describedby="loan-amount-error"
-          />
-          {amountInvalid && (
-            <div id="loan-amount-error" className="invalid-feedback">
-              Enter an amount like 1,500.00 (more than zero, at most two decimals).
-            </div>
-          )}
-        </div>
-        <div className="mb-3">
-          <label htmlFor="loan-date" className="form-label">
-            Date
-          </label>
-          <input
-            id="loan-date"
-            type="date"
-            className={`form-control ${dateError ? "is-invalid" : ""}`}
-            min="2000-01-01"
-            max="2099-12-31"
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              setAwaitingConfirm(false);
-            }}
-            aria-invalid={Boolean(dateError)}
-            aria-describedby="loan-date-error"
-          />
-          {dateError && (
-            <div id="loan-date-error" className="invalid-feedback">
-              {dateError}
-            </div>
-          )}
-        </div>
-        <div className="mb-3">
-          <label htmlFor="loan-note" className="form-label">
-            Note (optional)
-          </label>
-          <input
-            id="loan-note"
-            className="form-control"
-            maxLength={200}
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setAwaitingConfirm(false);
-            }}
-          />
-        </div>
-        <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={!canSave}>
-            Save
-          </button>
-          <Link to="/loans" className="btn btn-outline-secondary">
-            Cancel
-          </Link>
-        </div>
-      </form>
+    <section className="card ymom-form-card ymom-form-card--narrow">
+      <div className="card-header">
+        <h1 className="h4 mb-0">{headingFor(props.action, props.loan.name)}</h1>
+      </div>
+      <div className="card-body">
+        <p className="text-body-secondary small">
+          Current outstanding: {formatBaht(props.outstanding)}. Moving money on a loan never counts as income
+          or expense.
+        </p>
+        <ErrorAlert error={error} />
+        {awaitingConfirm && (
+          <div className="alert alert-warning" role="alert">
+            <p className="mb-2">
+              This is more than the {formatBaht(Math.max(0, props.outstanding))} outstanding.
+            </p>
+            <button
+              type="button"
+              className="btn btn-warning btn-sm"
+              disabled={saving}
+              onClick={() => void submitTransaction()}
+            >
+              Confirm and save
+            </button>
+          </div>
+        )}
+        <form onSubmit={onSubmit} noValidate>
+          <div className="mb-3">
+            <label htmlFor="loan-cash" className="form-label">
+              Cash account
+            </label>
+            <select
+              id="loan-cash"
+              className="form-select"
+              value={cashAccountId}
+              onChange={(e) => {
+                setCashAccountId(e.target.value);
+                setAwaitingConfirm(false);
+              }}
+            >
+              <option value="">Choose an account</option>
+              {props.cashAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} · {formatBaht(a.balance)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="mb-3">
+            <label htmlFor="loan-amount" className="form-label">
+              Amount (THB)
+            </label>
+            <input
+              id="loan-amount"
+              className={`form-control text-end ${amountInvalid ? "is-invalid" : ""}`}
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setAwaitingConfirm(false);
+              }}
+              aria-invalid={amountInvalid}
+              aria-describedby="loan-amount-error"
+            />
+            {amountInvalid && (
+              <div id="loan-amount-error" className="invalid-feedback">
+                Enter an amount like 1,500.00 (more than zero, at most two decimals).
+              </div>
+            )}
+          </div>
+          <div className="mb-3">
+            <label htmlFor="loan-date" className="form-label">
+              Date
+            </label>
+            <input
+              id="loan-date"
+              type="date"
+              className={`form-control ${dateError ? "is-invalid" : ""}`}
+              min="2000-01-01"
+              max="2099-12-31"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setAwaitingConfirm(false);
+              }}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby="loan-date-error"
+            />
+            {dateError && (
+              <div id="loan-date-error" className="invalid-feedback">
+                {dateError}
+              </div>
+            )}
+          </div>
+          <div className="mb-3">
+            <label htmlFor="loan-note" className="form-label">
+              Note (optional)
+            </label>
+            <input
+              id="loan-note"
+              className="form-control"
+              maxLength={200}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setAwaitingConfirm(false);
+              }}
+            />
+          </div>
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-primary" disabled={!canSave}>
+              Save
+            </button>
+            <Link to="/loans" className="btn btn-outline-secondary">
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

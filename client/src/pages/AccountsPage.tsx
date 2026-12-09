@@ -43,8 +43,13 @@ export function AccountsPage() {
 
   return (
     <section>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h3 mb-0">Accounts</h1>
+      <div className="ymom-page-header">
+        <div>
+          <h1 className="h3 mb-0">Accounts</h1>
+          <p className="small text-body-secondary mb-0">
+            Manage your cash accounts, credit cards, and income/expense categories
+          </p>
+        </div>
         <div className="d-flex gap-2">
           <Link className="btn btn-primary" to="/accounts/new">
             New account
@@ -59,10 +64,13 @@ export function AccountsPage() {
         const rows = accounts.filter((a) => a.type === type);
         if (rows.length === 0) return null;
         return (
-          <div key={type} className="mb-4">
-            <h2 className="h5">{TYPE_LABEL[type]}</h2>
+          <div key={type} className="card mb-4">
+            <div className="card-header d-flex align-items-center justify-content-between">
+              <h2 className="h5 mb-0">{TYPE_LABEL[type]}</h2>
+              <span className="badge text-bg-secondary">{rows.length}</span>
+            </div>
             <div className="table-responsive">
-              <table className="table align-middle">
+              <table className="table table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th scope="col">Name</th>

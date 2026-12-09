@@ -14,8 +14,11 @@ export function LoansPage() {
 
   return (
     <section>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h3 mb-0">Loans</h1>
+      <div className="ymom-page-header">
+        <div>
+          <h1 className="h3 mb-0">Loans</h1>
+          <p className="small text-body-secondary mb-0">Track money you lent and money you owe</p>
+        </div>
         <div className="d-flex gap-2">
           <Link className="btn btn-primary" to="/accounts/new?type=LOAN_GIVEN">
             Add a loan account
@@ -56,15 +59,20 @@ function LoanSection(props: {
   accountsById: Map<number, Account>;
 }) {
   return (
-    <div className="mb-4">
-      <h2 className="h5">{props.title}</h2>
+    <div className="card mb-4">
+      <div className="card-header d-flex align-items-center justify-content-between">
+        <h2 className="h5 mb-0">{props.title}</h2>
+        <span className="badge text-bg-secondary">{props.rows.length}</span>
+      </div>
       {props.rows.length === 0 ? (
-        <p className="text-body-secondary">
-          {props.emptyText} <Link to={`/accounts/new?type=${props.emptyType}`}>Add a loan account</Link>
-        </p>
+        <div className="card-body">
+          <p className="ymom-empty-state mb-0">
+            {props.emptyText} <Link to={`/accounts/new?type=${props.emptyType}`}>Add a loan account</Link>
+          </p>
+        </div>
       ) : (
         <div className="table-responsive">
-          <table className="table align-middle">
+          <table className="table table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th scope="col">Account</th>

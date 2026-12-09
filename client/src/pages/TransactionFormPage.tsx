@@ -245,145 +245,154 @@ function TransactionForm({
   }
 
   return (
-    <section style={{ maxWidth: 720 }}>
-      <h1 className="h3">
-        {editing ? `Edit transaction #${editing.id}` : draft ? `Duplicate of #${draft.fromId}` : text.title}
-      </h1>
-      {initial.notices.length > 0 && (
-        <div className="alert alert-warning" role="status">
-          {initial.notices.map((msg) => (
-            <div key={msg}>{msg}</div>
-          ))}
-        </div>
-      )}
-      <ErrorAlert error={error} />
-      <form onSubmit={onSubmit} noValidate>
-        <div className="row g-3 mb-3">
-          <div className="col-sm-6">
-            <label htmlFor="tx-source" className="form-label">
-              {text.source}
-            </label>
-            <select
-              id="tx-source"
-              className="form-select"
-              value={sourceId}
-              onChange={(e) => changeSource(e.target.value)}
-            >
-              <option value="">Choose an account</option>
-              <AccountOptions accounts={sources} />
-            </select>
+    <section className="card ymom-form-card">
+      <div className="card-header">
+        <h1 className="h4 mb-0">
+          {editing ? `Edit transaction #${editing.id}` : draft ? `Duplicate of #${draft.fromId}` : text.title}
+        </h1>
+      </div>
+      <div className="card-body">
+        {initial.notices.length > 0 && (
+          <div className="alert alert-warning" role="status">
+            {initial.notices.map((msg) => (
+              <div key={msg}>{msg}</div>
+            ))}
           </div>
-          <div className="col-sm-6">
-            <label htmlFor="tx-date" className="form-label">
-              Date
-            </label>
-            <input
-              id="tx-date"
-              type="date"
-              className={`form-control ${dateError ? "is-invalid" : ""}`}
-              min="2000-01-01"
-              max="2099-12-31"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-invalid={Boolean(dateError)}
-              aria-describedby="tx-date-error"
-            />
-            {dateError && (
-              <div id="tx-date-error" className="invalid-feedback">
-                {dateError}
-              </div>
-            )}
-          </div>
-          <div className="col-sm-6">
-            <MoneyInput id="tx-total" label="Total (THB)" value={total} onChange={setTotal} />
-          </div>
-          <div className="col-sm-6">
-            <label htmlFor="tx-note" className="form-label">
-              Note (optional)
-            </label>
-            <input
-              id="tx-note"
-              className="form-control"
-              maxLength={200}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <fieldset className="mb-3">
-          <legend className="h6">{text.lines}</legend>
-          {lines.map((line, i) => (
-            <div className="row g-2 align-items-end mb-2" key={line.key}>
-              <div className="col-sm-6">
-                <label htmlFor={`line-account-${line.key}`} className="form-label small">
-                  Account for line {i + 1}
-                </label>
-                <select
-                  id={`line-account-${line.key}`}
-                  className="form-select"
-                  value={line.accountId}
-                  onChange={(e) => updateLine(line.key, { accountId: e.target.value })}
-                >
-                  <option value="">Choose an account</option>
-                  <AccountOptions accounts={lineAccounts} />
-                </select>
-              </div>
-              <div className="col-sm-4">
-                <MoneyInput
-                  id={`line-amount-${line.key}`}
-                  label={`Amount for line ${i + 1}`}
-                  small
-                  value={line.amount}
-                  onChange={(amount) => updateLine(line.key, { amount })}
-                />
-              </div>
-              <div className="col-sm-2">
-                {lines.length > 1 && (
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger w-100"
-                    aria-label={`Remove line ${i + 1}`}
-                    onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
+        )}
+        <ErrorAlert error={error} />
+        <form onSubmit={onSubmit} noValidate>
+          <div className="row g-3 mb-3">
+            <div className="col-sm-6">
+              <label htmlFor="tx-source" className="form-label">
+                {text.source}
+              </label>
+              <select
+                id="tx-source"
+                className="form-select"
+                value={sourceId}
+                onChange={(e) => changeSource(e.target.value)}
+              >
+                <option value="">Choose an account</option>
+                <AccountOptions accounts={sources} />
+              </select>
             </div>
-          ))}
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm"
-            disabled={lines.length >= MAX_LINES}
-            onClick={() => {
-              setLines((ls) => [...ls, { key: nextKey, accountId: "", amount: "" }]);
-              setNextKey((k) => k + 1);
-            }}
-          >
-            Add line
-          </button>
-        </fieldset>
+            <div className="col-sm-6">
+              <label htmlFor="tx-date" className="form-label">
+                Date
+              </label>
+              <input
+                id="tx-date"
+                type="date"
+                className={`form-control ${dateError ? "is-invalid" : ""}`}
+                min="2000-01-01"
+                max="2099-12-31"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(dateError)}
+                aria-describedby="tx-date-error"
+              />
+              {dateError && (
+                <div id="tx-date-error" className="invalid-feedback">
+                  {dateError}
+                </div>
+              )}
+            </div>
+            <div className="col-sm-6">
+              <MoneyInput id="tx-total" label="Total (THB)" value={total} onChange={setTotal} />
+            </div>
+            <div className="col-sm-6">
+              <label htmlFor="tx-note" className="form-label">
+                Note (optional)
+              </label>
+              <input
+                id="tx-note"
+                className="form-control"
+                maxLength={200}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+          </div>
 
-        <p aria-live="polite">
-          Remaining to allocate:{" "}
-          <strong className={remaining === 0 ? "text-success" : "text-danger"}>
-            {remaining === null ? "—" : formatBaht(remaining)}
-          </strong>
-        </p>
+          <fieldset className="ymom-lines-box mb-3">
+            <legend className="h6 mb-2">{text.lines}</legend>
+            {lines.map((line, i) => (
+              <div className="row g-2 align-items-end mb-2" key={line.key}>
+                <div className="col-sm-6">
+                  <label htmlFor={`line-account-${line.key}`} className="form-label small">
+                    Account for line {i + 1}
+                  </label>
+                  <select
+                    id={`line-account-${line.key}`}
+                    className="form-select"
+                    value={line.accountId}
+                    onChange={(e) => updateLine(line.key, { accountId: e.target.value })}
+                  >
+                    <option value="">Choose an account</option>
+                    <AccountOptions accounts={lineAccounts} />
+                  </select>
+                </div>
+                <div className="col-sm-4">
+                  <MoneyInput
+                    id={`line-amount-${line.key}`}
+                    label={`Amount for line ${i + 1}`}
+                    small
+                    value={line.amount}
+                    onChange={(amount) => updateLine(line.key, { amount })}
+                  />
+                </div>
+                <div className="col-sm-2">
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger w-100"
+                      aria-label={`Remove line ${i + 1}`}
+                      onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm mt-1"
+              disabled={lines.length >= MAX_LINES}
+              onClick={() => {
+                setLines((ls) => [...ls, { key: nextKey, accountId: "", amount: "" }]);
+                setNextKey((k) => k + 1);
+              }}
+            >
+              Add line
+            </button>
+          </fieldset>
 
-        <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={!complete || saving}>
-            Save
-          </button>
-          <Link
-            to={editing ? `/transactions/${editing.id}` : "/dashboard"}
-            className="btn btn-outline-secondary"
+          <p
+            aria-live="polite"
+            className={`ymom-status-pill ymom-tabular mb-3 ${
+              remaining === 0 ? "ymom-status-ready" : "ymom-status-pending"
+            }`}
           >
-            Cancel
-          </Link>
-        </div>
-      </form>
+            Remaining to allocate:{" "}
+            <strong className={remaining === 0 ? "text-success" : "text-danger"}>
+              {remaining === null ? "—" : formatBaht(remaining)}
+            </strong>
+          </p>
+
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-primary" disabled={!complete || saving}>
+              Save
+            </button>
+            <Link
+              to={editing ? `/transactions/${editing.id}` : "/dashboard"}
+              className="btn btn-outline-secondary"
+            >
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

@@ -43,69 +43,73 @@ export function NewAccountPage() {
   }
 
   return (
-    <section style={{ maxWidth: 480 }}>
-      <h1 className="h3">New account</h1>
-      <ErrorAlert error={error} />
-      <form onSubmit={onSubmit} noValidate>
-        <div className="mb-3">
-          <label htmlFor="acc-name" className="form-label">
-            Name
-          </label>
-          <input
-            id="acc-name"
-            className="form-control"
-            maxLength={60}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <div className="form-text">1 to 50 characters, different from your other accounts.</div>
-        </div>
-        <div className="mb-3">
-          <label htmlFor="acc-type" className="form-label">
-            Type
-          </label>
-          <select
-            id="acc-type"
-            className="form-select"
-            value={type}
-            onChange={(e) => changeType(e.target.value as AccountType)}
-          >
-            {TYPES.map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-        {subtypes.length > 0 && (
+    <section className="card ymom-form-card ymom-form-card--narrow">
+      <div className="card-header">
+        <h1 className="h4 mb-0">New account</h1>
+      </div>
+      <div className="card-body">
+        <ErrorAlert error={error} />
+        <form onSubmit={onSubmit} noValidate>
           <div className="mb-3">
-            <label htmlFor="acc-subtype" className="form-label">
-              Subtype
+            <label htmlFor="acc-name" className="form-label">
+              Name
+            </label>
+            <input
+              id="acc-name"
+              className="form-control"
+              maxLength={60}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div className="form-text">1 to 50 characters, different from your other accounts.</div>
+          </div>
+          <div className="mb-3">
+            <label htmlFor="acc-type" className="form-label">
+              Type
             </label>
             <select
-              id="acc-subtype"
+              id="acc-type"
               className="form-select"
-              value={subtype}
-              onChange={(e) => setSubtype(e.target.value as AccountSubtype | "")}
+              value={type}
+              onChange={(e) => changeType(e.target.value as AccountType)}
             >
-              <option value="">None</option>
-              {subtypes.map((s) => (
-                <option key={s} value={s}>
-                  {SUBTYPE_LABEL[s]}
+              {TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
                 </option>
               ))}
             </select>
           </div>
-        )}
-        <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={!canSave}>
-            Save
-          </button>
-          <Link to="/accounts" className="btn btn-outline-secondary">
-            Cancel
-          </Link>
-        </div>
-      </form>
+          {subtypes.length > 0 && (
+            <div className="mb-3">
+              <label htmlFor="acc-subtype" className="form-label">
+                Subtype
+              </label>
+              <select
+                id="acc-subtype"
+                className="form-select"
+                value={subtype}
+                onChange={(e) => setSubtype(e.target.value as AccountSubtype | "")}
+              >
+                <option value="">None</option>
+                {subtypes.map((s) => (
+                  <option key={s} value={s}>
+                    {SUBTYPE_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-primary" disabled={!canSave}>
+              Save
+            </button>
+            <Link to="/accounts" className="btn btn-outline-secondary">
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

@@ -10,36 +10,44 @@ export function DashboardPage() {
 
   return (
     <section>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h1 className="h3 mb-0">Dashboard</h1>
-        <div className="d-flex flex-wrap gap-2">
-          <Link className="btn btn-primary" to="/transactions/new?kind=PAYMENT">
-            Record payment
-          </Link>
-          <Link className="btn btn-outline-primary" to="/transactions/new?kind=RECEIVE">
-            Record money received
-          </Link>
-          {/* F-07 §5: a transfer needs two active cash accounts (summary.cash lists exactly those). */}
-          {summary && summary.cash.length >= 2 && (
-            <Link className="btn btn-outline-primary" to="/transfers/new">
-              Transfer
+      <div className="ymom-page-header">
+        <div>
+          <h1 className="h3 mb-0">Dashboard</h1>
+          <p className="small text-body-secondary mb-0">Personal ledger summary in Thai Baht (THB)</p>
+        </div>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <div className="d-flex flex-wrap gap-2">
+            <Link className="btn btn-primary" to="/transactions/new?kind=PAYMENT">
+              Record payment
             </Link>
-          )}
-          <Link className="btn btn-outline-secondary" to="/accounts">
-            Accounts
-          </Link>
-          <Link className="btn btn-outline-secondary" to="/loans">
-            Loans
-          </Link>
-          <Link className="btn btn-outline-secondary" to="/transactions">
-            History
-          </Link>
-          <Link className="btn btn-outline-secondary" to="/reports">
-            Reports
-          </Link>
-          <a className="btn btn-outline-secondary" href={exportBackupJsonUrl()} download>
-            Download backup (JSON)
-          </a>
+            <Link className="btn btn-outline-primary" to="/transactions/new?kind=RECEIVE">
+              Record money received
+            </Link>
+            {/* F-07 §5: a transfer needs two active cash accounts (summary.cash lists exactly those). */}
+            {summary && summary.cash.length >= 2 && (
+              <Link className="btn btn-outline-primary" to="/transfers/new">
+                Transfer
+              </Link>
+            )}
+          </div>
+          <span className="ymom-toolbar-divider" aria-hidden="true" />
+          <div className="d-flex flex-wrap gap-2">
+            <Link className="btn btn-outline-secondary" to="/accounts">
+              Accounts
+            </Link>
+            <Link className="btn btn-outline-secondary" to="/loans">
+              Loans
+            </Link>
+            <Link className="btn btn-outline-secondary" to="/transactions">
+              History
+            </Link>
+            <Link className="btn btn-outline-secondary" to="/reports">
+              Reports
+            </Link>
+            <a className="btn btn-outline-secondary" href={exportBackupJsonUrl()} download>
+              Download backup (JSON)
+            </a>
+          </div>
         </div>
       </div>
 
@@ -63,57 +71,102 @@ function SummaryView({ summary }: { summary: Summary }) {
     [...summary.cash.map((e) => e.balance), ...summary.loansTaken.map((e) => e.outstanding)].every(
       (v) => v === 0,
     );
+  const cashTotal = summary.cash.reduce((sum, e) => sum + e.balance, 0);
+  const debtTotal = summary.loansTaken.reduce((sum, e) => sum + e.outstanding, 0);
 
   return (
     <>
       {allZero && (
-        <div className="alert alert-info">
+        <div className="alert ymom-callout mb-4">
           Welcome! First, set the opening balance of your bank account and credit card.
         </div>
       )}
 
+      <div className="ymom-kpi-grid">
+        <div className="ymom-kpi-card">
+          <div className="ymom-kpi-label">Cash balance</div>
+          <div className="ymom-kpi-value">
+            <Amount satang={cashTotal} />
+          </div>
+          <div className="ymom-kpi-meta">
+            {summary.cash.length} active cash {summary.cash.length === 1 ? "account" : "accounts"}
+          </div>
+        </div>
+        <div className="ymom-kpi-card">
+          <div className="ymom-kpi-label">Debt outstanding</div>
+          <div className="ymom-kpi-value ymom-kpi-debt">
+            <Amount satang={debtTotal} />
+          </div>
+          <div className="ymom-kpi-meta">Credit card &amp; loans taken</div>
+        </div>
+        <div className="ymom-kpi-card">
+          <div className="ymom-kpi-label">Income</div>
+          <div className="ymom-kpi-value ymom-kpi-income">
+            <Amount satang={summary.totals.income} />
+          </div>
+          <div className="ymom-kpi-meta">All income categories</div>
+        </div>
+        <div className="ymom-kpi-card">
+          <div className="ymom-kpi-label">Expenses</div>
+          <div className="ymom-kpi-value ymom-kpi-expense">
+            <Amount satang={summary.totals.expense} />
+          </div>
+          <div className="ymom-kpi-meta">All expense categories</div>
+        </div>
+      </div>
+
       <div className="row g-4">
         <div className="col-lg-6">
-          <h2 className="h5">Accounts</h2>
-          <AccountTable
-            caption="Money you hold"
-            amountHeader="Balance"
-            rows={summary.cash.map((e) => ({ ...e, amount: e.balance }))}
-          />
-          <AccountTable
-            caption="Money you owe"
-            amountHeader="Outstanding"
-            rows={summary.loansTaken.map((e) => ({ ...e, amount: e.outstanding }))}
-          />
-          {summary.loansGiven.length > 0 && (
+          <div className="card h-100">
+            <div className="card-header d-flex align-items-center justify-content-between">
+              <h2 className="h5 mb-0">Accounts</h2>
+              <span className="badge text-bg-secondary">THB</span>
+            </div>
             <AccountTable
-              caption="Money owed to you"
-              amountHeader="Outstanding"
-              rows={summary.loansGiven.map((e) => ({ ...e, amount: e.outstanding }))}
+              caption="Money you hold"
+              amountHeader="Balance"
+              rows={summary.cash.map((e) => ({ ...e, amount: e.balance }))}
             />
-          )}
+            <AccountTable
+              caption="Money you owe"
+              amountHeader="Outstanding"
+              rows={summary.loansTaken.map((e) => ({ ...e, amount: e.outstanding }))}
+            />
+            {summary.loansGiven.length > 0 && (
+              <AccountTable
+                caption="Money owed to you"
+                amountHeader="Outstanding"
+                rows={summary.loansGiven.map((e) => ({ ...e, amount: e.outstanding }))}
+              />
+            )}
+          </div>
         </div>
 
         <div className="col-lg-6">
-          <h2 className="h5">Income and expense</h2>
-          <table className="table table-sm align-middle">
-            <tbody>
-              <tr>
-                <th scope="row">Total income</th>
-                <td className="text-end">
-                  <Amount satang={summary.totals.income} />
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Total expense</th>
-                <td className="text-end">
-                  <Amount satang={summary.totals.expense} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <CategoryTable caption="Income by category" rows={summary.income} />
-          <CategoryTable caption="Expense by category" rows={summary.expense} />
+          <div className="card h-100">
+            <div className="card-header d-flex align-items-center justify-content-between">
+              <h2 className="h5 mb-0">Income and expense</h2>
+              <span className="badge text-bg-secondary">THB</span>
+            </div>
+            <table className="table table-sm table-hover align-middle mb-0">
+              <tbody>
+                <tr>
+                  <th scope="row">Total income</th>
+                  <td className="text-end fw-semibold ymom-kpi-income">
+                    <Amount satang={summary.totals.income} />
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Total expense</th>
+                  <td className="text-end fw-semibold ymom-kpi-expense">
+                    <Amount satang={summary.totals.expense} />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <CategoryTable caption="Income by category" rows={summary.income} />
+            <CategoryTable caption="Expense by category" rows={summary.expense} />
+          </div>
         </div>
       </div>
     </>
@@ -126,7 +179,7 @@ function AccountTable(props: {
   rows: { accountId: number; name: string; amount: number }[];
 }) {
   return (
-    <table className="table table-sm align-middle caption-top">
+    <table className="table table-sm table-hover align-middle caption-top mb-0">
       <caption>{props.caption}</caption>
       <thead>
         <tr>
@@ -152,7 +205,7 @@ function AccountTable(props: {
                 </Link>
               </div>
             </th>
-            <td className="text-end">
+            <td className="text-end fw-semibold">
               <Amount satang={r.amount} />
             </td>
           </tr>
@@ -167,7 +220,7 @@ function CategoryTable(props: {
   rows: { accountId: number; name: string; total: number }[];
 }) {
   return (
-    <table className="table table-sm align-middle caption-top">
+    <table className="table table-sm table-hover align-middle caption-top mb-0">
       <caption>{props.caption}</caption>
       <tbody>
         {props.rows.map((r) => (

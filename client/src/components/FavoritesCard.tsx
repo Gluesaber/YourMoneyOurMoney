@@ -24,7 +24,7 @@ export function FavoritesCard() {
         </Link>
       </div>
       <div className="table-responsive">
-        <table className="table table-sm align-middle mb-0">
+        <table className="table table-sm table-hover align-middle mb-0">
           <tbody>
             {shown.map((t) => (
               <tr key={t.id}>

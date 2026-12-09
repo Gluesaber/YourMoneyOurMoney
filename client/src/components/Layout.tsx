@@ -19,14 +19,32 @@ export function Layout() {
 
   return (
     <>
-      <nav className="navbar navbar-expand bg-body-tertiary border-bottom">
+      <nav className="navbar navbar-expand ymom-navbar">
         <div className="container">
-          <Link className="navbar-brand fw-semibold" to="/">
+          <Link className="navbar-brand ymom-brand" to="/">
+            <span className="ymom-brand-icon" aria-hidden="true">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+              >
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M16 12h4" />
+              </svg>
+            </span>
             YourMoneyOurMoney
           </Link>
           {user && (
-            <div className="d-flex align-items-center gap-3">
-              <span className="text-body-secondary small">{user.username}</span>
+            <div className="d-flex align-items-center gap-2">
+              <span className="ymom-user-pill">
+                <span className="ymom-user-avatar" aria-hidden="true">
+                  {user.username.slice(0, 1)}
+                </span>
+                {user.username}
+              </span>
               <Link className="btn btn-outline-secondary btn-sm" to="/profile">
                 Profile
               </Link>

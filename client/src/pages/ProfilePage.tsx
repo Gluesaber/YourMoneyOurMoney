@@ -55,7 +55,7 @@ export function ProfilePage() {
 
   return (
     <section className="mx-auto" style={{ maxWidth: "34rem" }}>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div className="ymom-page-header">
         <h1 className="h3 mb-0">Profile</h1>
         <Link to={backHref} className="btn btn-outline-secondary btn-sm">
           {backLabel}
@@ -66,11 +66,11 @@ export function ProfilePage() {
       {!me && !loadError && <Loading />}
       {me && (
         <div className="card mb-4">
+          <div className="card-header d-flex align-items-center justify-content-between">
+            <span className="fw-semibold">{me.username}</span>
+            <span className="badge text-bg-secondary">{me.role}</span>
+          </div>
           <div className="card-body">
-            <div className="d-flex align-items-center justify-content-between mb-2">
-              <span className="fw-semibold">{me.username}</span>
-              <span className="badge text-bg-secondary">{me.role}</span>
-            </div>
             <p className="text-body-secondary small mb-0">
               Signed in at {new Date(me.sessionStartedAt).toLocaleString()} · session ends at{" "}
               {new Date(me.sessionExpiresAt).toLocaleString()}
@@ -80,8 +80,10 @@ export function ProfilePage() {
       )}
 
       <div className="card">
+        <div className="card-header">
+          <h2 className="h5 mb-0">Change password</h2>
+        </div>
         <div className="card-body">
-          <h2 className="h5 mb-3">Change password</h2>
           {savedMessage && (
             <div className="alert alert-success" role="status">
               {savedMessage}

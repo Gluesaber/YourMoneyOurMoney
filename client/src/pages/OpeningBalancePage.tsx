@@ -55,62 +55,67 @@ function OpeningBalanceForm({ account }: { account: Account }) {
   }
 
   return (
-    <section style={{ maxWidth: 480 }}>
-      <h1 className="h3">Opening balance: {account.name}</h1>
-      <p className="text-body-secondary">
-        What the account held (or owed) on the date you start recording. It never counts as income or expense.
-      </p>
-      <ErrorAlert error={error} />
-      <form onSubmit={onSubmit} noValidate>
-        <div className="mb-3">
-          <label htmlFor="ob-amount" className="form-label">
-            Amount (THB)
-          </label>
-          <input
-            id="ob-amount"
-            className={`form-control text-end ${amountInvalid ? "is-invalid" : ""}`}
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={amountInvalid}
-            aria-describedby="ob-amount-error"
-          />
-          {amountInvalid && (
-            <div id="ob-amount-error" className="invalid-feedback">
-              Enter an amount like 1,500.00 (zero or more, at most two decimals).
-            </div>
-          )}
-        </div>
-        <div className="mb-3">
-          <label htmlFor="ob-date" className="form-label">
-            Date
-          </label>
-          <input
-            id="ob-date"
-            type="date"
-            className={`form-control ${dateInvalid ? "is-invalid" : ""}`}
-            min="2000-01-01"
-            max="2099-12-31"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-invalid={dateInvalid}
-            aria-describedby="ob-date-error"
-          />
-          {dateInvalid && (
-            <div id="ob-date-error" className="invalid-feedback">
-              {dateMessage}
-            </div>
-          )}
-        </div>
-        <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            Save
-          </button>
-          <Link to="/dashboard" className="btn btn-outline-secondary">
-            Cancel
-          </Link>
-        </div>
-      </form>
+    <section className="card ymom-form-card ymom-form-card--narrow">
+      <div className="card-header">
+        <h1 className="h4 mb-0">Opening balance: {account.name}</h1>
+      </div>
+      <div className="card-body">
+        <p className="text-body-secondary small">
+          What the account held (or owed) on the date you start recording. It never counts as income or
+          expense.
+        </p>
+        <ErrorAlert error={error} />
+        <form onSubmit={onSubmit} noValidate>
+          <div className="mb-3">
+            <label htmlFor="ob-amount" className="form-label">
+              Amount (THB)
+            </label>
+            <input
+              id="ob-amount"
+              className={`form-control text-end ${amountInvalid ? "is-invalid" : ""}`}
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              aria-invalid={amountInvalid}
+              aria-describedby="ob-amount-error"
+            />
+            {amountInvalid && (
+              <div id="ob-amount-error" className="invalid-feedback">
+                Enter an amount like 1,500.00 (zero or more, at most two decimals).
+              </div>
+            )}
+          </div>
+          <div className="mb-3">
+            <label htmlFor="ob-date" className="form-label">
+              Date
+            </label>
+            <input
+              id="ob-date"
+              type="date"
+              className={`form-control ${dateInvalid ? "is-invalid" : ""}`}
+              min="2000-01-01"
+              max="2099-12-31"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-invalid={dateInvalid}
+              aria-describedby="ob-date-error"
+            />
+            {dateInvalid && (
+              <div id="ob-date-error" className="invalid-feedback">
+                {dateMessage}
+              </div>
+            )}
+          </div>
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              Save
+            </button>
+            <Link to="/dashboard" className="btn btn-outline-secondary">
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

@@ -49,56 +49,60 @@ export function AdminUsersPage() {
 
   return (
     <section>
-      <h1 className="h3 mb-3">Users</h1>
+      <div className="ymom-page-header">
+        <h1 className="h3 mb-0">Users</h1>
+      </div>
       <ErrorAlert error={error} />
       {!users && !error && <Loading />}
       {users && (
-        <div className="table-responsive">
-          <table className="table align-middle">
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col" className="text-end">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => {
-                const isSelf = u.id === currentUser?.id;
-                const isPending = pendingId === u.id;
-                return (
-                  <tr key={u.id}>
-                    <td className="fw-medium">{u.username}</td>
-                    <td>{u.role}</td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          u.isEnabled
-                            ? "bg-success-subtle text-success-emphasis"
-                            : "bg-secondary-subtle text-secondary-emphasis"
-                        }`}
-                      >
-                        {u.isEnabled ? "Enabled" : "Disabled"}
-                      </span>
-                    </td>
-                    <td className="text-end">
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${u.isEnabled ? "btn-outline-danger" : "btn-outline-success"}`}
-                        disabled={(isSelf && u.isEnabled) || isPending}
-                        onClick={() => void toggleUser(u)}
-                      >
-                        {u.isEnabled ? "Disable" : "Enable"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="card">
+          <div className="table-responsive">
+            <table className="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Username</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="text-end">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  const isPending = pendingId === u.id;
+                  return (
+                    <tr key={u.id}>
+                      <td className="fw-medium">{u.username}</td>
+                      <td>{u.role}</td>
+                      <td>
+                        <span
+                          className={`badge ${
+                            u.isEnabled
+                              ? "bg-success-subtle text-success-emphasis"
+                              : "bg-secondary-subtle text-secondary-emphasis"
+                          }`}
+                        >
+                          {u.isEnabled ? "Enabled" : "Disabled"}
+                        </span>
+                      </td>
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${u.isEnabled ? "btn-outline-danger" : "btn-outline-success"}`}
+                          disabled={(isSelf && u.isEnabled) || isPending}
+                          onClick={() => void toggleUser(u)}
+                        >
+                          {u.isEnabled ? "Disable" : "Enable"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>
