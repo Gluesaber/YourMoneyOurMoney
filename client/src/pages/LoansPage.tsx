@@ -88,8 +88,11 @@ function LoanSection(props: {
                 const archived = Boolean(account?.archived);
                 const isCard = account?.subtype === "CREDIT_CARD";
                 return (
-                  <tr key={r.accountId} className={archived ? "text-body-secondary" : undefined}>
-                    <th scope="row">
+                  <tr
+                    key={r.accountId}
+                    className={archived ? "text-body-secondary ymom-row-muted" : undefined}
+                  >
+                    <th scope="row" className="ymom-wrap-cell">
                       {r.name}
                       {isCard && <span className="badge text-bg-secondary ms-2">Credit card</span>}
                       {archived && <span className="badge text-bg-secondary ms-2">Archived</span>}

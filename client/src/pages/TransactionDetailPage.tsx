@@ -47,9 +47,15 @@ export function TransactionDetailPage() {
 
   if (error instanceof ApiError && error.status === 404) {
     return (
-      <section>
-        <h1 className="h3">Transaction not found</h1>
-        <Link to="/transactions">Back to history</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Transaction not found</h1>
+        </div>
+        <div className="card-body">
+          <Link to="/transactions" className="btn btn-outline-secondary">
+            Back to history
+          </Link>
+        </div>
       </section>
     );
   }

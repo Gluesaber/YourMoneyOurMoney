@@ -187,7 +187,7 @@ export function ReportsPage() {
 
 function MonthlyView({ report }: { report: MonthlyReport }) {
   if (report.totals.income === 0 && report.totals.expense === 0) {
-    return <p className="text-body-secondary">{EMPTY}</p>;
+    return <p className="ymom-empty-state mb-0">{EMPTY}</p>;
   }
   return (
     <>
@@ -248,7 +248,7 @@ function MonthlyView({ report }: { report: MonthlyReport }) {
 
 function BreakdownView({ report }: { report: CategoryBreakdown }) {
   if (report.categories.length === 0) {
-    return <p className="text-body-secondary">{EMPTY}</p>;
+    return <p className="ymom-empty-state mb-0">{EMPTY}</p>;
   }
   return (
     <>

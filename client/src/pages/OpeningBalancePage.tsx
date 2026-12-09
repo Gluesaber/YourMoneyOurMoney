@@ -14,10 +14,16 @@ export function OpeningBalancePage() {
   if (!accounts) return <Loading />;
   if (!account || !OPENING_BALANCE_TYPES.includes(account.type)) {
     return (
-      <section>
-        <h1 className="h3">Opening balance</h1>
-        <p>This account cannot have an opening balance.</p>
-        <Link to="/dashboard">Back to the dashboard</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Opening balance</h1>
+        </div>
+        <div className="card-body">
+          <p>This account cannot have an opening balance.</p>
+          <Link to="/dashboard" className="btn btn-outline-secondary">
+            Back to the dashboard
+          </Link>
+        </div>
       </section>
     );
   }

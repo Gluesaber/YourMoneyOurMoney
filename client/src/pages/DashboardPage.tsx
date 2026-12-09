@@ -193,7 +193,7 @@ function AccountTable(props: {
         {/* Two columns only, so the table fits a 360px phone without sideways scrolling. */}
         {props.rows.map((r) => (
           <tr key={r.accountId}>
-            <th scope="row">
+            <th scope="row" className="ymom-wrap-cell">
               {r.name}
               <div>
                 <Link
@@ -225,7 +225,7 @@ function CategoryTable(props: {
       <tbody>
         {props.rows.map((r) => (
           <tr key={r.accountId}>
-            <th scope="row" className="fw-normal">
+            <th scope="row" className="fw-normal ymom-wrap-cell">
               {r.name}
             </th>
             <td className="text-end">

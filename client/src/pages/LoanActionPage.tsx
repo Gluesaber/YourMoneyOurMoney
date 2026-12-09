@@ -24,20 +24,32 @@ export function LoanActionPage() {
 
   if (!isLoanAction(action) || !loan || loan.type !== expectedLoanType(action)) {
     return (
-      <section>
-        <h1 className="h3">Loan action</h1>
-        <p>This account cannot be used for this loan action.</p>
-        <Link to="/loans">Back to loans</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Loan action</h1>
+        </div>
+        <div className="card-body">
+          <p>This account cannot be used for this loan action.</p>
+          <Link to="/loans" className="btn btn-outline-secondary">
+            Back to loans
+          </Link>
+        </div>
       </section>
     );
   }
 
   if (loan.archived) {
     return (
-      <section>
-        <h1 className="h3">{headingFor(action, loan.name)}</h1>
-        <p>This account is archived. Unarchive it before recording a transaction.</p>
-        <Link to="/loans">Back to loans</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">{headingFor(action, loan.name)}</h1>
+        </div>
+        <div className="card-body">
+          <p>This account is archived. Unarchive it before recording a transaction.</p>
+          <Link to="/loans" className="btn btn-outline-secondary">
+            Back to loans
+          </Link>
+        </div>
       </section>
     );
   }
@@ -45,10 +57,16 @@ export function LoanActionPage() {
   const cashAccounts = accounts.filter((a) => a.type === "CASH" && !a.archived);
   if (cashAccounts.length === 0) {
     return (
-      <section>
-        <h1 className="h3">{headingFor(action, loan.name)}</h1>
-        <p>You need an active cash account to record this loan transaction.</p>
-        <Link to="/accounts/new?type=CASH">Add a cash account</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">{headingFor(action, loan.name)}</h1>
+        </div>
+        <div className="card-body">
+          <p>You need an active cash account to record this loan transaction.</p>
+          <Link to="/accounts/new?type=CASH" className="btn btn-primary">
+            Add a cash account
+          </Link>
+        </div>
       </section>
     );
   }

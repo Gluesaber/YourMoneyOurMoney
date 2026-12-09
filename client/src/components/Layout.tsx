@@ -20,7 +20,7 @@ export function Layout() {
   return (
     <>
       <nav className="navbar navbar-expand ymom-navbar">
-        <div className="container">
+        <div className="container flex-wrap gap-2">
           <Link className="navbar-brand ymom-brand" to="/">
             <span className="ymom-brand-icon" aria-hidden="true">
               <svg
@@ -43,7 +43,7 @@ export function Layout() {
                 <span className="ymom-user-avatar" aria-hidden="true">
                   {user.username.slice(0, 1)}
                 </span>
-                {user.username}
+                <span className="ymom-user-name">{user.username}</span>
               </span>
               <Link className="btn btn-outline-secondary btn-sm" to="/profile">
                 Profile

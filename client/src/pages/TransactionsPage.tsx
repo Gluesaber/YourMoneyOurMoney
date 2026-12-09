@@ -134,7 +134,7 @@ export function TransactionsPage() {
               </thead>
               <tbody>
                 {transactions.map((t) => (
-                  <tr key={t.id} className={t.voidedAt ? "text-body-secondary" : undefined}>
+                  <tr key={t.id} className={t.voidedAt ? "text-body-secondary ymom-row-muted" : undefined}>
                     <td>{t.date}</td>
                     <td>
                       {transferLabel(t, types) ?? KIND_LABEL[t.kind]}

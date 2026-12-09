@@ -71,9 +71,15 @@ export function EditTransactionPage() {
 
   if (loadError instanceof ApiError && loadError.status === 404) {
     return (
-      <section>
-        <h1 className="h3">Transaction not found</h1>
-        <Link to="/transactions">Back to history</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Transaction not found</h1>
+        </div>
+        <div className="card-body">
+          <Link to="/transactions" className="btn btn-outline-secondary">
+            Back to history
+          </Link>
+        </div>
       </section>
     );
   }
@@ -81,10 +87,16 @@ export function EditTransactionPage() {
   if (!accounts || !transaction) return <Loading />;
   if (transaction.voidedAt) {
     return (
-      <section>
-        <h1 className="h3">Transaction #{transaction.id} is voided</h1>
-        <p>A voided transaction cannot be edited. Record a new one instead.</p>
-        <Link to={`/transactions/${transaction.id}`}>Back to the transaction</Link>
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Transaction #{transaction.id} is voided</h1>
+        </div>
+        <div className="card-body">
+          <p>A voided transaction cannot be edited. Record a new one instead.</p>
+          <Link to={`/transactions/${transaction.id}`} className="btn btn-outline-secondary">
+            Back to the transaction
+          </Link>
+        </div>
       </section>
     );
   }
@@ -371,11 +383,17 @@ function TransactionForm({
           <p
             aria-live="polite"
             className={`ymom-status-pill ymom-tabular mb-3 ${
-              remaining === 0 ? "ymom-status-ready" : "ymom-status-pending"
+              remaining === null
+                ? "ymom-status-neutral"
+                : remaining === 0
+                  ? "ymom-status-ready"
+                  : "ymom-status-pending"
             }`}
           >
             Remaining to allocate:{" "}
-            <strong className={remaining === 0 ? "text-success" : "text-danger"}>
+            <strong
+              className={remaining === null ? undefined : remaining === 0 ? "text-success" : "text-danger"}
+            >
               {remaining === null ? "—" : formatBaht(remaining)}
             </strong>
           </p>

@@ -91,8 +91,11 @@ export function AccountsPage() {
                         onSave={(changes) => run(a.id, () => updateAccount(a.id, changes))}
                       />
                     ) : (
-                      <tr key={a.id} className={a.archived ? "text-body-secondary" : undefined}>
-                        <td>
+                      <tr
+                        key={a.id}
+                        className={a.archived ? "text-body-secondary ymom-row-muted" : undefined}
+                      >
+                        <td className="ymom-wrap-cell">
                           {a.name}
                           {a.subtype && <span className="ms-2 small">({SUBTYPE_LABEL[a.subtype]})</span>}
                           {a.archived && <span className="badge text-bg-secondary ms-2">Archived</span>}
@@ -182,7 +185,7 @@ function EditRow({
   }
 
   return (
-    <tr>
+    <tr className="ymom-edit-row">
       <td colSpan={3}>
         <form className="row g-2 align-items-end" onSubmit={submit} noValidate>
           {typeFixed && (
