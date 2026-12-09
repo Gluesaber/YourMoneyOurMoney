@@ -45,12 +45,14 @@ Full regression on `bf3d0ef`: server, client and E2E suites, lint, format, both 
 
 ## 4. Manual cross-checks (each member checks the other's features)
 
-Run on the deployed release candidate before the release PR is approved; the result column is filled in then.
+Run on 10 Dec 2026, before the release PR, on `Sprint-3/staging` @ `6e7517a` locally (dev database, seeded demo users),
+by hand in the browser. The race and volume fixes of S3-06 cannot be checked by hand; T-CONC-API-01…04 and T-VOL-API-01
+cover them (§3).
 
 | Member | Checks | Result |
 |---|---|---|
-| Harit | F-13: History **Export CSV** with a filter, Dashboard **Download backup (JSON)**; F-14: change password, old session in a second browser is logged out; UI update: every page at a phone width | Not run yet |
-| Jirawat | F-11: Reports for a month with a transfer and a loan; F-12: edit a card purchase, void a payment, refused void that would overdraw Bank; S3-06: archive a Wallet with money refused | Not run yet |
+| Harit (checks Jirawat's work) | F-13: History **Export CSV** with a filter, with and without **Show voided**, and Dashboard **Download backup (JSON)** (balances match Accounts, voided transaction included, no `passwordHash` or `userId`); F-14 as bob: wrong current password and mismatched confirmation refused, change saved, the Incognito session is logged out, old password refused and new one accepted; UI update: every user and admin page at 360 px and 1920 px | **Pass** |
+| Jirawat (checks Harit's work) | F-11: monthly report and expense breakdown with a transfer, a loan and an opening balance that do not count; F-12: edit a card purchase (dashboard follows), void of a spent salary refused ("This would overdraw Bank."), void of a small payment with confirmation (badge, hidden from History until **Show voided**); S3-06: archiving a Wallet that holds money refused, an archived category kept on an old transaction as "(Archived)" | **Pass** |
 
 ## 5. Changes made during integration
 
