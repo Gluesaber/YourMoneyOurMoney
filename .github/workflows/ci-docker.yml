@@ -10,6 +10,8 @@
 #   Steps: offline deploy-script tests -> backend tests (real PostgreSQL service)
 #          -> frontend tests + build -> lint, format & typecheck
 #          -> verify the production Dockerfile builds.
+#   A second job, `e2e`, runs the Playwright browser tests (Chromium) against
+#   its own PostgreSQL service (S3-06 #88, register TD-1).
 #   It does NOT deploy anything.
 #
 # ⚠️ DO NOT RENAME (the lab guide refers to these names):
@@ -154,3 +156,55 @@ jobs:
       - name: Verify Unified Production Dockerfile Build
         run: |
           docker build -t ymom:ci .
+
+  # ----------------------------------------------------------------------------
+  # Playwright E2E (S3-06 #88, register TD-1). Separate job so `test-and-docker`
+  # keeps its name and steps. Starts the API and client dev servers itself
+  # (playwright.config.ts) on a throw-away database; nothing is deployed.
+  # ----------------------------------------------------------------------------
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ymom
+          POSTGRES_PASSWORD: ymom
+          POSTGRES_DB: ymom
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # e2e/env.ts reads this; e2e/globalSetup.ts creates and migrates the database.
+      E2E_DATABASE_URL: postgresql://ymom:ymom@localhost:5432/ymom_e2e?schema=public
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      # The API dev server reads server/.env (Node --env-file); the example holds only
+      # throw-away development values, and playwright.config.ts overrides the database and port.
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci
+          npm --prefix server ci
+          npm --prefix client ci
+          cp server/.env.example server/.env
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E
+        run: npm run test:e2e
