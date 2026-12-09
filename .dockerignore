@@ -5,6 +5,8 @@
 **/coverage
 **/.env
 **/*.env
+# Variants such as .env.local / .env.production (register TD-4); the example file stays.
+**/.env.*
 !**/.env.example
 *.log
 .git

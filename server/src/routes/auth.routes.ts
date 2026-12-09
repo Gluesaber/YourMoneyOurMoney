@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { getPrisma } from "../prisma.js";
+import { WRITE_TRANSACTION_OPTIONS, getPrisma } from "../prisma.js";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { requireUser } from "../middleware/auth.js";
@@ -117,7 +117,7 @@ authRouter.post(
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
       await revokeOtherSessions(tx, user.id, currentSid);
-    });
+    }, WRITE_TRANSACTION_OPTIONS);
 
     await new Promise<void>((resolve, reject) =>
       req.session.regenerate((err) => (err ? reject(err) : resolve())),

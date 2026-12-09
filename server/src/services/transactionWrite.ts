@@ -1,6 +1,6 @@
 import { Prisma, type Account } from "@prisma/client";
 import { z } from "zod";
-import { getPrisma } from "../prisma.js";
+import { WRITE_TRANSACTION_OPTIONS, getPrisma } from "../prisma.js";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { MAX_INT, calendarDate, fromDateOnly } from "../lib/validation.js";
 import {
@@ -89,13 +89,18 @@ function assertNotArchived(body: TransactionBody, accountsById: Map<number, Acco
   }
 }
 
-// Locks account rows in ascending id order, so two requests can never lock the same accounts in opposite order
-// (deadlock). A concurrent write on the same accounts waits here and then sees this one's effect.
-async function lockAccounts(db: Db, ids: Iterable<number>) {
+// Locks the user's own account rows in ascending id order, so two requests can never lock the same accounts in
+// opposite order (deadlock). A concurrent write on the same accounts — a transaction, an archive or an opening-balance
+// change (accounts.routes.ts) — waits here and then sees this one's effect. Other users' ids are skipped: the
+// ownership check that follows reports them as 404. Callers lock BEFORE reading archivedAt or balances (TD-6).
+export async function lockAccounts(db: Db, userId: number, ids: Iterable<number>) {
   const sorted = [...new Set(ids)].sort((a, b) => a - b);
   if (sorted.length === 0) return;
-  await db.$queryRaw`SELECT "id" FROM "Account" WHERE "id" IN (${Prisma.join(sorted)}) ORDER BY "id" FOR UPDATE`;
+  await db.$queryRaw`
+    SELECT "id" FROM "Account" WHERE "id" IN (${Prisma.join(sorted)}) AND "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
 }
+
+const accountIdsOf = (body: TransactionBody) => [body.sourceAccountId, ...body.lines.map((l) => l.accountId)];
 
 // F-12 step 0, with the row locked so a concurrent edit or void of the same transaction waits. Another user's and a
 // missing id are the same 404 (BR-04).
@@ -133,13 +138,15 @@ const linesOf = (userId: number, transactionId: number, body: TransactionBody) =
 export async function createTransaction(userId: number, raw: unknown): Promise<number> {
   const body = transactionBody.parse(raw);
   return getPrisma().$transaction(async (tx) => {
+    // Lock every account the transaction uses before reading them, so an archive or a balance change of the same
+    // accounts cannot slip in between the checks and the save (BR-14, BR-16; TD-6).
+    await lockAccounts(tx, userId, accountIdsOf(body));
     const accountsById = await checkAccounts(tx, userId, body);
 
-    // Step 7 — BR-14 (Lab 7 L7-01): no CASH account this transaction decreases may end below 0. Lock those accounts,
-    // then read the balances inside this transaction.
+    // Step 7 — BR-14 (Lab 7 L7-01): no CASH account this transaction decreases may end below 0. The balances are read
+    // inside this transaction, after the locks.
     const decreased = [...cashDecreases(body, accountsById).keys()];
     if (decreased.length > 0) {
-      await lockAccounts(tx, decreased);
       const { balances } = await loadLedger(userId, tx);
       checkCashFunds(body, accountsById, balances);
     }
@@ -158,7 +165,7 @@ export async function createTransaction(userId: number, raw: unknown): Promise<n
     });
     await tx.transactionLine.createMany({ data: linesOf(userId, transaction.id, body) });
     return transaction.id;
-  });
+  }, WRITE_TRANSACTION_OPTIONS);
 }
 
 // PUT /api/transactions/:id — F-12 §2 steps 0–8: full replacement of the transaction and its lines, same kind.
@@ -174,12 +181,14 @@ export async function updateTransaction(userId: number, id: number, raw: unknown
     }
     assertNotVoided(stored); // step 2
 
-    // Steps 3–6; an archived account the stored version already uses may stay.
+    // Lock every account either version touches before reading them (TD-6).
     const kept = new Set([stored.sourceAccountId, ...stored.lines.map((l) => l.accountId)]);
+    await lockAccounts(tx, userId, [...kept, ...accountIdsOf(body)]);
+
+    // Steps 3–6; an archived account the stored version already uses may stay.
     await checkAccounts(tx, userId, body, kept);
 
-    // Step 7 — BR-14 using the ledger without the old version. Lock every account either version touches.
-    await lockAccounts(tx, [...kept, body.sourceAccountId, ...body.lines.map((l) => l.accountId)]);
+    // Step 7 — BR-14 using the ledger without the old version.
     await checkCorrectionFunds(tx, userId, id, body);
 
     // Step 8 — replace the row and all its lines. isFavorite and createdAt are kept (R1); updatedAt moves.
@@ -194,7 +203,7 @@ export async function updateTransaction(userId: number, id: number, raw: unknown
     });
     await tx.transactionLine.deleteMany({ where: { transactionId: id } });
     await tx.transactionLine.createMany({ data: linesOf(userId, id, body) });
-  });
+  }, WRITE_TRANSACTION_OPTIONS);
 }
 
 // DELETE /api/transactions/:id — F-12 §2: step 0 → step 2 → BR-14 → set voidedAt. Voiding clears isFavorite (R1).
@@ -202,10 +211,10 @@ export async function voidTransaction(userId: number, id: number): Promise<void>
   await getPrisma().$transaction(async (tx) => {
     const stored = await lockOwnTransaction(tx, userId, id);
     assertNotVoided(stored);
-    await lockAccounts(tx, [stored.sourceAccountId, ...stored.lines.map((l) => l.accountId)]);
+    await lockAccounts(tx, userId, [stored.sourceAccountId, ...stored.lines.map((l) => l.accountId)]);
     await checkCorrectionFunds(tx, userId, id, null);
     await tx.transaction.update({ where: { id }, data: { voidedAt: new Date(), isFavorite: false } });
-  });
+  }, WRITE_TRANSACTION_OPTIONS);
 }
 
 // PATCH /api/transactions/:id/favorite — F-10, plus F-12 R6: a voided transaction cannot be starred or unstarred.
