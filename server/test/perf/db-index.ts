@@ -11,6 +11,7 @@ const { getPrisma } = await import("../../src/prisma.js");
 const { loadLedger } = await import("../../src/services/userLedger.js");
 const { toOrderBy, toWhere, MAX_TRANSACTION_ROWS } = await import("../../src/lib/transactionQuery.js");
 const { fromDateOnly } = await import("../../src/lib/validation.js");
+const { reportLines } = await import("../../src/routes/reports.routes.js");
 
 const COUNT = Number(process.argv[2] ?? 100_000);
 const LIMIT_MS = 50;
@@ -80,18 +81,9 @@ const queries: [string, string, () => Promise<unknown>][] = [
   [
     "Monthly report lines, 12 months (F-11)",
     "Transaction (userId, date)",
+    // The route's own query function, so the measurement follows any change to it.
     () =>
-      prisma.transactionLine.findMany({
-        where: {
-          userId: alice.id,
-          account: { type: { in: ["INCOME", "EXPENSE"] } },
-          transaction: {
-            date: { gte: fromDateOnly("2025-12-01"), lt: fromDateOnly("2026-12-01") },
-            voidedAt: null,
-          },
-        },
-        select: { accountId: true, amount: true, transaction: { select: { date: true } } },
-      }),
+      reportLines(alice.id, ["INCOME", "EXPENSE"], fromDateOnly("2025-12-01"), fromDateOnly("2026-12-01")),
   ],
   [
     "All balances (loadLedger: GET /api/accounts, /api/summary, every save's BR-14 check)",

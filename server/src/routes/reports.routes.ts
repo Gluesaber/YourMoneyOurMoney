@@ -66,7 +66,7 @@ function monthEndExclusive(month: string): Date {
 // voided transactions are left out (F-11 R4, F-12 BR-17). The dates come from a second flat query instead of a
 // nested `transaction` select, which Prisma loads with one `id IN (…every id…)` list that PostgreSQL rejected from
 // about 10,000 transactions (T-VOL-API-01, S3-06 #88).
-async function reportLines(userId: number, types: ReportLineType[], gte: Date, lt: Date) {
+export async function reportLines(userId: number, types: ReportLineType[], gte: Date, lt: Date) {
   const prisma = getPrisma();
   const inRange = { userId, date: { gte, lt }, voidedAt: null };
   const [lines, transactions] = await Promise.all([
