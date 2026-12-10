@@ -10,7 +10,8 @@
 The user downloads their own data:
 
 - **Transactions CSV** — one row per allocation line of the transactions matching the current F-09 filters, for
-  spreadsheets.
+  spreadsheets. When filtered by `accountId`, only lines belonging to that account are included (if `accountId` is the
+  transaction's source account, every line of that transaction is kept).
 - **Full backup JSON** — all their accounts (with balances), transactions and lines, for keeping a copy.
 
 Exports are read-only and contain nothing from any other user and no credentials.
@@ -19,7 +20,7 @@ Exports are read-only and contain nothing from any other user and no credentials
 
 | # | Rule | Source | Result when broken |
 |---|---|---|---|
-| R1 | CSV accepts exactly the `GET /api/transactions` query params (`transactionQuery.ts`: F-09 filters, F-10 `favorite`, F-12 `includeVoided` once F-12 lands) with the same validation | F-09 | 400 `VALIDATION_ERROR` |
+| R1 | CSV accepts exactly the `GET /api/transactions` query params (`transactionQuery.ts`: F-09 filters, F-10 `favorite`, F-12 `includeVoided` once F-12 lands) with the same validation; filtering by `accountId` exports only lines for that account (or all lines when `accountId` is the source account) | F-09 | 400 `VALIDATION_ERROR` |
 | R2 | Only the user's rows; another user's `accountId` → empty export (header only) | BR-04, NFR-SEC-03 | 200 |
 | R3 | CSV is RFC 4180: comma separator, CRLF line ends, fields with `,` `"` CR or LF quoted, `"` doubled; UTF-8 with BOM so Excel shows Thai text | — | — |
 | R4 | Formula-injection guard: a text cell (note, account name) starting with `=`, `+`, `-`, `@`, tab or CR is prefixed with `'` | NFR-SEC (OWASP CSV injection) | — |
@@ -122,3 +123,4 @@ Regression kept: T-HST-* (shared query parser), T-ACC-API-01 (balances), access 
 | 0.1 | 2026-11-23 | `8db8a8d` | #89 / S3-01 (#83) | First draft for review (drafted 2026-11-22, refreshed against the Sprint 2 code 2026-11-23) |
 | 0.2 | 2026-11-23 | — | #89 review (Jirawat) | R7 limit gets AC-EXP-06 and T-EXP-UNIT-03 (pure `assertExportSize` with an injected limit, so no 10,000-row fixture is needed) |
 | 0.3 | 2026-12-03 | `c73dcf7` | S3-04 (#86) | Implemented `export.ts`, `export.routes.ts`, History **Export CSV** and Dashboard **Download backup (JSON)** (RED `544ef72`) |
+| 0.4 | 2026-12-11 | — | UAT #107 (`D-107`) | CSV `accountId` filter exports only matching line rows (while source-account filters still keep full splits); added `shouldIncludeExportLine` and `T-EXP-API-05` |
