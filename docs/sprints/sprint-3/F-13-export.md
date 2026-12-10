@@ -123,4 +123,4 @@ Regression kept: T-HST-* (shared query parser), T-ACC-API-01 (balances), access 
 | 0.1 | 2026-11-23 | `8db8a8d` | #89 / S3-01 (#83) | First draft for review (drafted 2026-11-22, refreshed against the Sprint 2 code 2026-11-23) |
 | 0.2 | 2026-11-23 | — | #89 review (Jirawat) | R7 limit gets AC-EXP-06 and T-EXP-UNIT-03 (pure `assertExportSize` with an injected limit, so no 10,000-row fixture is needed) |
 | 0.3 | 2026-12-03 | `c73dcf7` | S3-04 (#86) | Implemented `export.ts`, `export.routes.ts`, History **Export CSV** and Dashboard **Download backup (JSON)** (RED `544ef72`) |
-| 0.4 | 2026-12-11 | — | UAT #107 (`D-107`) | CSV `accountId` filter exports only matching line rows (while source-account filters still keep full splits); added `shouldIncludeExportLine` and `T-EXP-API-05` |
+| 0.4 | 2026-12-11 | `800c88c` | UAT #107 (`D-107`) | CSV `accountId` filter exports only matching line rows (while source-account filters still keep full splits); added `shouldIncludeExportLine` and `T-EXP-API-05` (RED `24019c2`) |
