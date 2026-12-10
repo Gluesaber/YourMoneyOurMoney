@@ -5,6 +5,7 @@ import {
   assertExportSize,
   csvField,
   satangToThbString,
+  shouldIncludeExportLine,
   toCsv,
 } from "../../src/services/export.js";
 
@@ -85,5 +86,22 @@ describe("toCsv formatting", () => {
     expect(lines.slice(1).join("\r\n")).toBe(
       '7,2026-11-03,PAYMENT,\'=Bank,Dining,EXPENSE,-1500.00,-150000,-1500.00,"Dinner, ""extra""\nline2",false,true',
     );
+  });
+});
+
+describe("shouldIncludeExportLine (#107)", () => {
+  it("keeps all lines when unfiltered, only matching line account when filtered by category, and full splits when filtered by source account", () => {
+    const creditCard = 2;
+    const dining = 5;
+    const groceries = 6;
+
+    expect(shouldIncludeExportLine(creditCard, dining, undefined)).toBe(true);
+    expect(shouldIncludeExportLine(creditCard, groceries, undefined)).toBe(true);
+
+    expect(shouldIncludeExportLine(creditCard, dining, dining)).toBe(true);
+    expect(shouldIncludeExportLine(creditCard, groceries, dining)).toBe(false);
+
+    expect(shouldIncludeExportLine(creditCard, dining, creditCard)).toBe(true);
+    expect(shouldIncludeExportLine(creditCard, groceries, creditCard)).toBe(true);
   });
 });
