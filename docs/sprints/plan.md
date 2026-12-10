@@ -168,6 +168,14 @@ none (`docs/change-register.md`).
 | Final release, deploy and tag `v1.0.0` (#88) | `v0.3.0-rc.1` deployed (`ymom-00010-2xp`) | Release PR to `main`, Deploy demo run, post-deploy checks, tag | All rows above | Both | 13 Dec 2026 |
 | Final video and final report | Not started | Record the demo video; final PDF | Final release | Both | 13 Dec 2026 |
 
+**Status at the final release candidate (S3-06, 9 Dec 2026, `Sprint-3/staging` @ `bf3d0ef`):** F-01…F-14 and L7-01 are
+implemented and verified (final candidate run: `docs/sprints/sprint-3/test-results.md`); Sprint 3 hardening is done (#101,
+#102: authorization regression, concurrency, 10,000-transaction volume, 360 px layout, CI E2E — TD-1, TD-2, TD-4, TD-6
+fixed). NFR-PERF-01/02 were measured and miss their targets at the SRS load (recorded as debt TD-7…TD-9). Left for
+13 Dec: the release PR `Sprint-3/staging → main`, Deploy demo run, post-deploy checks and data read back after the
+redeploy (NFR-REL-01), tag `v1.0.0`, the independent UAT re-test by CPMS, the demonstration video and the final report.
+Remaining debt after the release: TD-3, TD-5, TD-7, TD-8, TD-9 (`docs/change-register.md`).
+
 | Date | Change | Reason |
 |---|---|---|
 | 4 Nov 2026 | Baseline plan | S1-09 |
@@ -181,3 +189,6 @@ none (`docs/change-register.md`).
 | 22 Nov 2026 | Review follow-ups for F-06 / F-07 shipped in their own PR (#76) without a separate Issue | Small, non-blocking review notes from #73 / #74; the PR links both |
 | 23 Nov 2026 | Sprint 3 contracts F-11…F-14 merged before any Sprint 3 code (PR #89); owners F-11, F-12 Harit, F-13, F-14 Jirawat | Sprint 3 planning; only F-11 is implemented for Deliverable 2 |
 | 24 Nov 2026 | Lab 7 L7-01 (BR-14) approved by the TA and released with F-11 as `v0.3.0-rc.1` (PRs #91–#93) | Approved maintenance change; it also delivers AC-TX-15 and AC-DEBT-03 |
+| 3 Dec 2026 | TD-1 (E2E in CI) and TD-2 (BR-14 concurrency test) moved from the F-12 PR to S3-06 | F-12 was ready; both are hardening work |
+| 9 Dec 2026 | UI theme update (#102) added to Sprint 3, reviewed PR without its own Issue (register CR-15) | Client-only polish before the final release; also fixed the 360 px header (CR-12) |
+| 9 Dec 2026 | NFR-PERF-01/02 reported as measured **Fail** with debt TD-7…TD-9 instead of redesigning the ledger | The redesign (stored or SQL-aggregated balances) is too large to do safely before 13 Dec |

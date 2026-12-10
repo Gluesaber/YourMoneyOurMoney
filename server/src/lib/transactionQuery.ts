@@ -30,6 +30,11 @@ export const transactionQuerySchema = z
       .enum(["true"])
       .transform(() => true as const)
       .optional(),
+    // F-12 R2: voided transactions are listed only when asked for.
+    includeVoided: z
+      .enum(["true"])
+      .transform(() => true as const)
+      .optional(),
   })
   .superRefine((val, ctx) => {
     if (val.startDate && val.endDate && val.startDate > val.endDate) {
@@ -54,6 +59,7 @@ export function escapeLike(value: string): string {
 
 export function toWhere(query: TransactionQuery, userId: number): Prisma.TransactionWhereInput {
   const where: Prisma.TransactionWhereInput = { userId };
+  if (!query.includeVoided) where.voidedAt = null;
   if (query.startDate || query.endDate) {
     where.date = {
       ...(query.startDate ? { gte: fromDateOnly(query.startDate) } : {}),

@@ -309,4 +309,24 @@ describe("History filter bar (F-09, T-HST-UI-02)", () => {
     renderHistoryWithUrl();
     expect(await screen.findByText(/first 500 matching transactions/i)).toBeInTheDocument();
   });
+
+  // F-13 §5 & §7 T-EXP-UI-01 — Export CSV link carries active filters and disables while loading.
+  it("T-EXP-UI-01: Export CSV link carries the current filter params", async () => {
+    mockApi({
+      "GET /api/accounts": { body: { accounts: ACCOUNTS } },
+      "GET /api/transactions?startDate=2026-11-01&endDate=2026-11-30&kind=PAYMENT&q=coffee": {
+        body: { transactions: [CARD], truncated: false },
+      },
+    });
+    renderHistoryWithUrl("/transactions?startDate=2026-11-01&endDate=2026-11-30&kind=PAYMENT&q=coffee");
+
+    await screen.findByRole("table");
+    const exportLink = screen.getByRole("link", { name: "Export CSV" });
+    expect(exportLink).toHaveAttribute(
+      "href",
+      "/api/export/transactions.csv?startDate=2026-11-01&endDate=2026-11-30&kind=PAYMENT&q=coffee",
+    );
+    expect(exportLink).toHaveAttribute("download");
+    expect(exportLink).not.toHaveAttribute("aria-disabled", "true");
+  });
 });

@@ -62,17 +62,30 @@ function monthEndExclusive(month: string): Date {
   return new Date(Date.UTC(y, m, 1));
 }
 
-// The user's INCOME / EXPENSE lines whose transaction date is in [gte, lt). Only the user's own rows (BR-04).
-function reportLines(userId: number, types: ReportLineType[], gte: Date, lt: Date) {
-  return getPrisma().transactionLine.findMany({
-    where: { userId, account: { type: { in: types } }, transaction: { date: { gte, lt } } },
-    select: {
-      accountId: true,
-      amount: true,
-      account: { select: { name: true, type: true } },
-      transaction: { select: { date: true } },
-    },
-  });
+// The user's INCOME / EXPENSE lines whose transaction date is in [gte, lt). Only the user's own rows (BR-04);
+// voided transactions are left out (F-11 R4, F-12 BR-17). The dates come from a second flat query instead of a
+// nested `transaction` select, which Prisma loads with one `id IN (…every id…)` list that PostgreSQL rejected from
+// about 10,000 transactions (T-VOL-API-01, S3-06 #88).
+export async function reportLines(userId: number, types: ReportLineType[], gte: Date, lt: Date) {
+  const prisma = getPrisma();
+  const inRange = { userId, date: { gte, lt }, voidedAt: null };
+  const [lines, transactions] = await Promise.all([
+    prisma.transactionLine.findMany({
+      where: { userId, account: { type: { in: types } }, transaction: inRange },
+      select: {
+        transactionId: true,
+        accountId: true,
+        amount: true,
+        account: { select: { name: true, type: true } },
+      },
+    }),
+    prisma.transaction.findMany({ where: inRange, select: { id: true, date: true } }),
+  ]);
+  const dateOf = new Map(transactions.map((t) => [t.id, t.date]));
+  // A line whose transaction is not in the date list can only appear if it changed between the two reads; skip it.
+  return lines
+    .filter((l) => dateOf.has(l.transactionId))
+    .map((l) => ({ ...l, transaction: { date: dateOf.get(l.transactionId)! } }));
 }
 
 reportsRouter.get(

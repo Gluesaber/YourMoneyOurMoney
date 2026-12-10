@@ -179,6 +179,18 @@ export function TransactionFilterBar(props: {
             Favorites only
           </label>
         </div>
+        <div className="form-check form-check-inline align-self-center">
+          <input
+            id="hst-voided"
+            type="checkbox"
+            className="form-check-input"
+            checked={Boolean(props.filters.includeVoided)}
+            onChange={(e) => update({ includeVoided: e.target.checked })}
+          />
+          <label htmlFor="hst-voided" className="form-check-label small">
+            Show voided
+          </label>
+        </div>
         <button type="button" className="btn btn-sm btn-outline-danger ms-auto" onClick={handleClear}>
           Clear
         </button>

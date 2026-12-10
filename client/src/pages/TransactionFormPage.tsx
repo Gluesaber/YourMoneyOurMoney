@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ApiError } from "../api/client.js";
 import {
   LINE_TYPES,
   SOURCE_TYPES,
   createTransaction,
   getAccounts,
+  getTransaction,
+  updateTransaction,
   type Account,
   type AccountType,
+  type Transaction,
   type TransactionKind,
 } from "../api/finance.js";
 import { ErrorAlert, Loading, fieldErrorsOf, todayLocal, useLoad } from "../components/Feedback.js";
@@ -14,6 +18,7 @@ import type { DuplicateDraft } from "../lib/duplicate.js";
 import { formatBaht, toSatang } from "../lib/money.js";
 
 // F-04 §5 Payment / Receive form — docs/sprints/sprint-1/F-04-transactions.md.
+// F-12 §5 edit mode (/transactions/:id/edit): pre-filled from the stored transaction, kind fixed, saved with PUT.
 // The form only offers accounts the server will accept (BR-09, BR-10, BR-11) and only enables Save when
 // the lines add up exactly (BR-01); the server still checks everything.
 
@@ -56,6 +61,71 @@ export function TransactionFormPage() {
       draft={draft}
     />
   );
+}
+
+// F-12 §5: edit a stored transaction. A voided one cannot be edited (BR-17).
+export function EditTransactionPage() {
+  const { id = "" } = useParams();
+  const { data: accounts, error } = useLoad(getAccounts);
+  const { data: transaction, error: loadError } = useLoad(() => getTransaction(id), [id]);
+
+  if (loadError instanceof ApiError && loadError.status === 404) {
+    return (
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Transaction not found</h1>
+        </div>
+        <div className="card-body">
+          <Link to="/transactions" className="btn btn-outline-secondary">
+            Back to history
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  if (error || loadError) return <ErrorAlert error={error ?? loadError} />;
+  if (!accounts || !transaction) return <Loading />;
+  if (transaction.voidedAt) {
+    return (
+      <section className="card ymom-form-card ymom-form-card--narrow">
+        <div className="card-header">
+          <h1 className="h4 mb-0">Transaction #{transaction.id} is voided</h1>
+        </div>
+        <div className="card-body">
+          <p>A voided transaction cannot be edited. Record a new one instead.</p>
+          <Link to={`/transactions/${transaction.id}`} className="btn btn-outline-secondary">
+            Back to the transaction
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <TransactionForm
+      key={`edit-${transaction.id}`}
+      kind={transaction.kind}
+      accounts={accounts}
+      editing={transaction}
+    />
+  );
+}
+
+// Edit mode starts from the stored values exactly; accounts it already uses stay selectable even if archived.
+function resolveEdit(tx: Transaction) {
+  const lines = tx.lines.map((l, idx) => ({
+    key: idx + 1,
+    accountId: String(l.accountId),
+    amount: formatBaht(l.amount),
+  }));
+  return {
+    sourceId: String(tx.source.id),
+    date: tx.date,
+    total: formatBaht(tx.totalAmount),
+    note: tx.note ?? "",
+    lines,
+    nextKey: lines.length + 1,
+    notices: [] as string[],
+  };
 }
 
 function resolveDraft(kind: TransactionKind, accounts: Account[], draft?: DuplicateDraft) {
@@ -110,14 +180,18 @@ function TransactionForm({
   kind,
   accounts,
   draft,
+  editing,
 }: {
   kind: TransactionKind;
   accounts: Account[];
   draft?: DuplicateDraft;
+  editing?: Transaction;
 }) {
   const navigate = useNavigate();
   const text = TEXT[kind];
-  const initial = resolveDraft(kind, accounts, draft);
+  const initial = editing ? resolveEdit(editing) : resolveDraft(kind, accounts, draft);
+  // F-12 §2: an edit may keep an archived account the transaction already uses, but not add a new one.
+  const kept = new Set(editing ? [editing.source.id, ...editing.lines.map((l) => l.accountId)] : []);
   const [sourceId, setSourceId] = useState(initial.sourceId);
   const [date, setDate] = useState(initial.date);
   const [total, setTotal] = useState(initial.total);
@@ -128,7 +202,7 @@ function TransactionForm({
   const [error, setError] = useState<unknown>(null);
 
   // F-06 R7: archived accounts take no new transactions, so they are not offered.
-  const active = accounts.filter((a) => !a.archived);
+  const active = accounts.filter((a) => !a.archived || kept.has(a.id));
   const sources = active.filter((a) => SOURCE_TYPES[kind].includes(a.type));
   const lineAccounts = active.filter((a) => LINE_TYPES[kind].includes(a.type) && String(a.id) !== sourceId);
 
@@ -166,15 +240,16 @@ function TransactionForm({
     setSaving(true);
     setError(null);
     try {
-      const created = await createTransaction({
+      const input = {
         kind,
         sourceAccountId: Number(sourceId),
         date,
         totalAmount: totalSatang!,
         note: note.trim() || null,
         lines: lines.map((l, i) => ({ accountId: Number(l.accountId), amount: lineSatang[i]! })),
-      });
-      navigate(`/transactions/${created.id}`);
+      };
+      const saved = editing ? await updateTransaction(editing.id, input) : await createTransaction(input);
+      navigate(`/transactions/${saved.id}`);
     } catch (err) {
       setError(err);
       setSaving(false);
@@ -182,140 +257,160 @@ function TransactionForm({
   }
 
   return (
-    <section style={{ maxWidth: 720 }}>
-      <h1 className="h3">{draft ? `Duplicate of #${draft.fromId}` : text.title}</h1>
-      {initial.notices.length > 0 && (
-        <div className="alert alert-warning" role="status">
-          {initial.notices.map((msg) => (
-            <div key={msg}>{msg}</div>
-          ))}
-        </div>
-      )}
-      <ErrorAlert error={error} />
-      <form onSubmit={onSubmit} noValidate>
-        <div className="row g-3 mb-3">
-          <div className="col-sm-6">
-            <label htmlFor="tx-source" className="form-label">
-              {text.source}
-            </label>
-            <select
-              id="tx-source"
-              className="form-select"
-              value={sourceId}
-              onChange={(e) => changeSource(e.target.value)}
-            >
-              <option value="">Choose an account</option>
-              <AccountOptions accounts={sources} />
-            </select>
+    <section className="card ymom-form-card">
+      <div className="card-header">
+        <h1 className="h4 mb-0">
+          {editing ? `Edit transaction #${editing.id}` : draft ? `Duplicate of #${draft.fromId}` : text.title}
+        </h1>
+      </div>
+      <div className="card-body">
+        {initial.notices.length > 0 && (
+          <div className="alert alert-warning" role="status">
+            {initial.notices.map((msg) => (
+              <div key={msg}>{msg}</div>
+            ))}
           </div>
-          <div className="col-sm-6">
-            <label htmlFor="tx-date" className="form-label">
-              Date
-            </label>
-            <input
-              id="tx-date"
-              type="date"
-              className={`form-control ${dateError ? "is-invalid" : ""}`}
-              min="2000-01-01"
-              max="2099-12-31"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-invalid={Boolean(dateError)}
-              aria-describedby="tx-date-error"
-            />
-            {dateError && (
-              <div id="tx-date-error" className="invalid-feedback">
-                {dateError}
-              </div>
-            )}
-          </div>
-          <div className="col-sm-6">
-            <MoneyInput id="tx-total" label="Total (THB)" value={total} onChange={setTotal} />
-          </div>
-          <div className="col-sm-6">
-            <label htmlFor="tx-note" className="form-label">
-              Note (optional)
-            </label>
-            <input
-              id="tx-note"
-              className="form-control"
-              maxLength={200}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <fieldset className="mb-3">
-          <legend className="h6">{text.lines}</legend>
-          {lines.map((line, i) => (
-            <div className="row g-2 align-items-end mb-2" key={line.key}>
-              <div className="col-sm-6">
-                <label htmlFor={`line-account-${line.key}`} className="form-label small">
-                  Account for line {i + 1}
-                </label>
-                <select
-                  id={`line-account-${line.key}`}
-                  className="form-select"
-                  value={line.accountId}
-                  onChange={(e) => updateLine(line.key, { accountId: e.target.value })}
-                >
-                  <option value="">Choose an account</option>
-                  <AccountOptions accounts={lineAccounts} />
-                </select>
-              </div>
-              <div className="col-sm-4">
-                <MoneyInput
-                  id={`line-amount-${line.key}`}
-                  label={`Amount for line ${i + 1}`}
-                  small
-                  value={line.amount}
-                  onChange={(amount) => updateLine(line.key, { amount })}
-                />
-              </div>
-              <div className="col-sm-2">
-                {lines.length > 1 && (
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger w-100"
-                    aria-label={`Remove line ${i + 1}`}
-                    onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
+        )}
+        <ErrorAlert error={error} />
+        <form onSubmit={onSubmit} noValidate>
+          <div className="row g-3 mb-3">
+            <div className="col-sm-6">
+              <label htmlFor="tx-source" className="form-label">
+                {text.source}
+              </label>
+              <select
+                id="tx-source"
+                className="form-select"
+                value={sourceId}
+                onChange={(e) => changeSource(e.target.value)}
+              >
+                <option value="">Choose an account</option>
+                <AccountOptions accounts={sources} />
+              </select>
             </div>
-          ))}
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm"
-            disabled={lines.length >= MAX_LINES}
-            onClick={() => {
-              setLines((ls) => [...ls, { key: nextKey, accountId: "", amount: "" }]);
-              setNextKey((k) => k + 1);
-            }}
+            <div className="col-sm-6">
+              <label htmlFor="tx-date" className="form-label">
+                Date
+              </label>
+              <input
+                id="tx-date"
+                type="date"
+                className={`form-control ${dateError ? "is-invalid" : ""}`}
+                min="2000-01-01"
+                max="2099-12-31"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={Boolean(dateError)}
+                aria-describedby="tx-date-error"
+              />
+              {dateError && (
+                <div id="tx-date-error" className="invalid-feedback">
+                  {dateError}
+                </div>
+              )}
+            </div>
+            <div className="col-sm-6">
+              <MoneyInput id="tx-total" label="Total (THB)" value={total} onChange={setTotal} />
+            </div>
+            <div className="col-sm-6">
+              <label htmlFor="tx-note" className="form-label">
+                Note (optional)
+              </label>
+              <input
+                id="tx-note"
+                className="form-control"
+                maxLength={200}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <fieldset className="ymom-lines-box mb-3">
+            <legend className="h6 mb-2">{text.lines}</legend>
+            {lines.map((line, i) => (
+              <div className="row g-2 align-items-end mb-2" key={line.key}>
+                <div className="col-sm-6">
+                  <label htmlFor={`line-account-${line.key}`} className="form-label small">
+                    Account for line {i + 1}
+                  </label>
+                  <select
+                    id={`line-account-${line.key}`}
+                    className="form-select"
+                    value={line.accountId}
+                    onChange={(e) => updateLine(line.key, { accountId: e.target.value })}
+                  >
+                    <option value="">Choose an account</option>
+                    <AccountOptions accounts={lineAccounts} />
+                  </select>
+                </div>
+                <div className="col-sm-4">
+                  <MoneyInput
+                    id={`line-amount-${line.key}`}
+                    label={`Amount for line ${i + 1}`}
+                    small
+                    value={line.amount}
+                    onChange={(amount) => updateLine(line.key, { amount })}
+                  />
+                </div>
+                <div className="col-sm-2">
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger w-100"
+                      aria-label={`Remove line ${i + 1}`}
+                      onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm mt-1"
+              disabled={lines.length >= MAX_LINES}
+              onClick={() => {
+                setLines((ls) => [...ls, { key: nextKey, accountId: "", amount: "" }]);
+                setNextKey((k) => k + 1);
+              }}
+            >
+              Add line
+            </button>
+          </fieldset>
+
+          <p
+            aria-live="polite"
+            className={`ymom-status-pill ymom-tabular mb-3 ${
+              remaining === null
+                ? "ymom-status-neutral"
+                : remaining === 0
+                  ? "ymom-status-ready"
+                  : "ymom-status-pending"
+            }`}
           >
-            Add line
-          </button>
-        </fieldset>
+            Remaining to allocate:{" "}
+            <strong
+              className={remaining === null ? undefined : remaining === 0 ? "text-success" : "text-danger"}
+            >
+              {remaining === null ? "—" : formatBaht(remaining)}
+            </strong>
+          </p>
 
-        <p aria-live="polite">
-          Remaining to allocate:{" "}
-          <strong className={remaining === 0 ? "text-success" : "text-danger"}>
-            {remaining === null ? "—" : formatBaht(remaining)}
-          </strong>
-        </p>
-
-        <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={!complete || saving}>
-            Save
-          </button>
-          <Link to="/dashboard" className="btn btn-outline-secondary">
-            Cancel
-          </Link>
-        </div>
-      </form>
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-primary" disabled={!complete || saving}>
+              Save
+            </button>
+            <Link
+              to={editing ? `/transactions/${editing.id}` : "/dashboard"}
+              className="btn btn-outline-secondary"
+            >
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }
@@ -332,6 +427,8 @@ function AccountOptions({ accounts }: { accounts: Account[] }) {
             .map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
+                {/* Only an edit offers archived accounts (the ones it already uses); labelled as in History (#98). */}
+                {a.archived ? " (Archived)" : ""}
               </option>
             ))}
         </optgroup>

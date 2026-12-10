@@ -11,6 +11,7 @@ import { accountsRouter } from "./routes/accounts.routes.js";
 import { transactionsRouter } from "./routes/transactions.routes.js";
 import { summaryRouter } from "./routes/summary.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";
+import { exportRouter } from "./routes/export.routes.js";
 
 function resolveClientDistDir(): string | null {
   const candidates = [
@@ -61,6 +62,7 @@ export function createApp(nodeEnv: string | undefined = process.env.NODE_ENV) {
   app.use("/api/transactions", transactionsRouter);
   app.use("/api/summary", summaryRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/export", exportRouter);
 
   if (nodeEnv === "test") {
     app.use("/api/test", testRouter);

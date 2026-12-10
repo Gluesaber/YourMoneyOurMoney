@@ -57,123 +57,137 @@ export function ReportsPage() {
 
   return (
     <section>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h3 mb-0">Reports</h1>
+      <div className="ymom-page-header">
+        <div>
+          <h1 className="h3 mb-0">Reports</h1>
+          <p className="small text-body-secondary mb-0">
+            Income and expense come only from your income and expense categories, so transfers, loans,
+            repayments and opening balances never count.
+          </p>
+        </div>
         <Link to="/dashboard" className="btn btn-outline-secondary btn-sm">
           Back to the dashboard
         </Link>
       </div>
-      <p className="text-body-secondary">
-        Income and expense come only from your income and expense categories, so transfers, loans, repayments
-        and opening balances never count.
-      </p>
 
-      <h2 className="h5">Income and expense by month</h2>
-      <div className="row g-2 align-items-end mb-3" style={{ maxWidth: 480 }}>
-        <div className="col-6">
-          <label htmlFor="rep-from" className="form-label small">
-            From month
-          </label>
-          <input
-            id="rep-from"
-            type="month"
-            className="form-control form-control-sm"
-            min="2000-01"
-            max="2099-12"
-            value={period.from}
-            onChange={(e) => e.target.value && update({ from: e.target.value })}
-          />
+      <div className="card mb-4">
+        <div className="card-header">
+          <h2 className="h5 mb-0">Income and expense by month</h2>
         </div>
-        <div className="col-6">
-          <label htmlFor="rep-to" className="form-label small">
-            To month
-          </label>
-          <input
-            id="rep-to"
-            type="month"
-            className="form-control form-control-sm"
-            min="2000-01"
-            max="2099-12"
-            value={period.to}
-            onChange={(e) => e.target.value && update({ to: e.target.value })}
-          />
+        <div className="card-body">
+          <div className="row g-2 align-items-end mb-3" style={{ maxWidth: 480 }}>
+            <div className="col-6">
+              <label htmlFor="rep-from" className="form-label small">
+                From month
+              </label>
+              <input
+                id="rep-from"
+                type="month"
+                className="form-control form-control-sm"
+                min="2000-01"
+                max="2099-12"
+                value={period.from}
+                onChange={(e) => e.target.value && update({ from: e.target.value })}
+              />
+            </div>
+            <div className="col-6">
+              <label htmlFor="rep-to" className="form-label small">
+                To month
+              </label>
+              <input
+                id="rep-to"
+                type="month"
+                className="form-control form-control-sm"
+                min="2000-01"
+                max="2099-12"
+                value={period.to}
+                onChange={(e) => e.target.value && update({ to: e.target.value })}
+              />
+            </div>
+          </div>
+          <ErrorAlert error={monthly.error} />
+          {!monthly.data && !monthly.error && <Loading />}
+          {monthly.data && <MonthlyView report={monthly.data} />}
         </div>
       </div>
-      <ErrorAlert error={monthly.error} />
-      {!monthly.data && !monthly.error && <Loading />}
-      {monthly.data && <MonthlyView report={monthly.data} />}
 
-      <h2 className="h5 mt-4">{TYPE_LABEL[period.type]} by category</h2>
-      <div className="row g-2 align-items-end mb-2">
-        <div className="col-6 col-md-3">
-          <label htmlFor="rep-start" className="form-label small">
-            From
-          </label>
-          <input
-            id="rep-start"
-            type="date"
-            className="form-control form-control-sm"
-            min="2000-01-01"
-            max="2099-12-31"
-            value={period.startDate}
-            onChange={(e) => e.target.value && update({ startDate: e.target.value })}
-          />
+      <div className="card">
+        <div className="card-header">
+          <h2 className="h5 mb-0">{TYPE_LABEL[period.type]} by category</h2>
         </div>
-        <div className="col-6 col-md-3">
-          <label htmlFor="rep-end" className="form-label small">
-            To
-          </label>
-          <input
-            id="rep-end"
-            type="date"
-            className="form-control form-control-sm"
-            min="2000-01-01"
-            max="2099-12-31"
-            value={period.endDate}
-            onChange={(e) => e.target.value && update({ endDate: e.target.value })}
-          />
-        </div>
-        <div className="col-6 col-md-2">
-          <label htmlFor="rep-type" className="form-label small">
-            Show
-          </label>
-          <select
-            id="rep-type"
-            className="form-select form-select-sm"
-            value={period.type}
-            onChange={(e) => update({ type: e.target.value as ReportType })}
-          >
-            <option value="EXPENSE">Expense</option>
-            <option value="INCOME">Income</option>
-          </select>
-        </div>
-        <div className="col-12 col-md-4 d-flex flex-wrap gap-2">
-          {[
-            ["This month", thisMonthRange],
-            ["Last month", lastMonthRange],
-            ["This year", thisYearRange],
-          ].map(([label, range]) => (
-            <button
-              key={label as string}
-              type="button"
-              className="btn btn-sm btn-outline-secondary"
-              onClick={() => update((range as typeof thisMonthRange)())}
-            >
-              {label as string}
-            </button>
-          ))}
+        <div className="card-body">
+          <div className="row g-2 align-items-end mb-3">
+            <div className="col-6 col-md-3">
+              <label htmlFor="rep-start" className="form-label small">
+                From
+              </label>
+              <input
+                id="rep-start"
+                type="date"
+                className="form-control form-control-sm"
+                min="2000-01-01"
+                max="2099-12-31"
+                value={period.startDate}
+                onChange={(e) => e.target.value && update({ startDate: e.target.value })}
+              />
+            </div>
+            <div className="col-6 col-md-3">
+              <label htmlFor="rep-end" className="form-label small">
+                To
+              </label>
+              <input
+                id="rep-end"
+                type="date"
+                className="form-control form-control-sm"
+                min="2000-01-01"
+                max="2099-12-31"
+                value={period.endDate}
+                onChange={(e) => e.target.value && update({ endDate: e.target.value })}
+              />
+            </div>
+            <div className="col-6 col-md-2">
+              <label htmlFor="rep-type" className="form-label small">
+                Show
+              </label>
+              <select
+                id="rep-type"
+                className="form-select form-select-sm"
+                value={period.type}
+                onChange={(e) => update({ type: e.target.value as ReportType })}
+              >
+                <option value="EXPENSE">Expense</option>
+                <option value="INCOME">Income</option>
+              </select>
+            </div>
+            <div className="col-12 col-md-4 d-flex flex-wrap gap-2">
+              {[
+                ["This month", thisMonthRange],
+                ["Last month", lastMonthRange],
+                ["This year", thisYearRange],
+              ].map(([label, range]) => (
+                <button
+                  key={label as string}
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => update((range as typeof thisMonthRange)())}
+                >
+                  {label as string}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ErrorAlert error={breakdown.error} />
+          {!breakdown.data && !breakdown.error && <Loading />}
+          {breakdown.data && <BreakdownView report={breakdown.data} />}
         </div>
       </div>
-      <ErrorAlert error={breakdown.error} />
-      {!breakdown.data && !breakdown.error && <Loading />}
-      {breakdown.data && <BreakdownView report={breakdown.data} />}
     </section>
   );
 }
 
 function MonthlyView({ report }: { report: MonthlyReport }) {
   if (report.totals.income === 0 && report.totals.expense === 0) {
-    return <p className="text-body-secondary">{EMPTY}</p>;
+    return <p className="ymom-empty-state mb-0">{EMPTY}</p>;
   }
   return (
     <>
@@ -234,7 +248,7 @@ function MonthlyView({ report }: { report: MonthlyReport }) {
 
 function BreakdownView({ report }: { report: CategoryBreakdown }) {
   if (report.categories.length === 0) {
-    return <p className="text-body-secondary">{EMPTY}</p>;
+    return <p className="ymom-empty-state mb-0">{EMPTY}</p>;
   }
   return (
     <>

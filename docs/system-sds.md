@@ -2,7 +2,7 @@
 
 > **Status:** Sprint 1 baseline, revised for Sprint 2 (F-06 accounts, F-07 transfers, F-08 loans, F-09 search, F-10
 > favorites; verified at `a8d6b06`, S2-07) and for Sprint 3 F-11 reports (#84) and Lab 7 BR-14 (#64), released in
-> `v0.3.0-rc.1` (`65538ae`). F-12…F-14 designs are in their Sprint 3 contracts and are added here when implemented. Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
+> `v0.3.0-rc.1` (`65538ae`), for F-12 edit/void (S3-03, #85), for F-13 data export (S3-04, #86), for F-14 self-service password change (S3-05, #87), and for S3-06 hardening (#101: account locks, write-transaction limits, flat queries; CI E2E). Sections 2–7 are the **shared contracts frozen in S1-02** — both tracks code
 > against them, and any change needs a PR reviewed by both members. Sections 1 and 8 were added in **S1-09**.
 > Business-rule IDs (BR-xx) are defined in `docs/srs.md` (S1-03); they are quoted here for convenience.
 > The sprint-by-sprint feature allocation is in `docs/sprints/plan.md`.
@@ -86,7 +86,13 @@ already know. Choices specific to this product are marked ★.
 |---|---|---|---|
 | Unit | Vitest | none | `server/test/unit/`, `client/test/` |
 | API / database | Vitest + Supertest | `ymom_test` (separate from dev), migrated by `test/globalSetup.ts`, reset by `resetDb()` | `server/test/api/` |
-| End to end | Playwright (Chromium) | dev database, seeded | `e2e/` |
+| End to end | Playwright (Chromium) | `ymom_e2e` (own database, created and migrated by `e2e/globalSetup.ts`, re-seeded per spec file) | `e2e/` |
+| Concurrency / volume | Vitest + Supertest | `ymom_test` | `server/test/api/concurrency.api.test.ts`, `volume.api.test.ts` |
+| Measurement (by hand) | `tsx` scripts | `ymom_perf` (own database) | `server/test/perf/` (T-PERF-BENCH-01, T-DB-INDEX-01) |
+
+CI (`ci-docker.yml`) runs `test-and-docker` (server, client, lint, format, typecheck, Docker build) and `e2e` (Playwright on
+its own PostgreSQL service) on every PR into `main` or a sprint staging branch; `deploy.yml` reuses the workflow, so
+both jobs gate every deployment.
 
 API tests log in with `agentAs(username)` through a route that exists only when `NODE_ENV=test` (§5.2), so
 data-side features can be tested without depending on the login feature.
@@ -104,8 +110,10 @@ data-side features can be tested without depending on the login feature.
 | `/accounts/:id/opening-balance` | USER | Set an account's opening balance | S1-14 |
 | `/transactions/new?kind=PAYMENT\|RECEIVE` | USER | Payment or Receive form with allocation lines | S1-14 |
 | `/transactions` | USER | Transaction history | S1-14 |
-| `/transactions/:id` | USER | One transaction with its lines | S1-14 |
+| `/transactions/:id` | USER | One transaction with its lines; Edit and Void (F-12) | S1-14, S3-03 (#85) |
+| `/transactions/:id/edit` | USER | Transaction form in edit mode (F-12) | S3-03 (#85) |
 | `/admin/users` | ADMIN | User list with enable/disable | S1-08 |
+| `/profile` | any logged in (`USER` or `ADMIN`) | Profile, session times, and change password (F-14) | S3-05 (#87) |
 | `*` | any | Not found | S1-01 |
 
 The S1-14 routes are the planned shape; S1-10's UI spec may adjust them.
@@ -156,7 +164,7 @@ The largest storable amount is 2,147,483,647 satang (≈ 21.4 million THB) per v
 |---|---|---|
 | `User` | Login identity | `username` (unique), `passwordHash` (bcrypt), `role` USER\|ADMIN, `isEnabled` |
 | `Account` | A user's financial account or category | `userId`, `name` (unique per user, ignoring case — F-06), `type`, `subtype`, `openingBalance`, `openingDate`, `archivedAt` (null = active, F-06) |
-| `Transaction` | One Payment or Receive | `userId`, `kind` PAYMENT\|RECEIVE, `sourceAccountId`, `date` (DATE), `totalAmount`, `note`, `isFavorite` |
+| `Transaction` | One Payment or Receive | `userId`, `kind` PAYMENT\|RECEIVE, `sourceAccountId`, `date` (DATE), `totalAmount`, `note`, `isFavorite`, `voidedAt` (null = active, F-12), `updatedAt` (F-12; = `createdAt` until changed) |
 | `TransactionLine` | One allocation line of a transaction | `transactionId`, `userId`, `accountId`, `amount` |
 | `session` | Login sessions (connect-pg-simple) | `sid`, `sess`, `expire` — declared as model `Session` only so Prisma owns the table; app code never uses it through Prisma |
 
@@ -197,12 +205,15 @@ user, even if application code has a bug.
 | BR-11 source not used as a line | — | ✅ `VALIDATION_ERROR` |
 | BR-12 opening balance only on CASH / LOAN_* | ✅ `Account_openingBalance_allowed_type`, `Account_openingBalance_nonnegative` | ✅ `INVALID_ACCOUNT_TYPE` |
 | BR-13 all-or-nothing save | — | ✅ one `prisma.$transaction` |
-| BR-14 no Cash overdraft (L7-01) | — (balances are computed, not stored) | ✅ `INSUFFICIENT_FUNDS` from `checkCashFunds`, inside the save transaction with the decreased CASH rows locked `FOR UPDATE` |
+| BR-14 no Cash overdraft (L7-01) | — (balances are computed, not stored) | ✅ `INSUFFICIENT_FUNDS` from `checkCashFunds`, inside the save transaction after locking every account the transaction uses `FOR UPDATE` (S3-06); for edits and voids `checkCashCorrection` compares balances with and without the old version, after locking the transaction row and every account either version uses (F-12) |
 | Subtype fits type | ✅ `Account_subtype_matches_type` | (seed data only in Sprint 1) |
 | Account name unique per user | ✅ `Account_userId_name_key` (exact) and `Account_userId_lower_name_key` (ignoring case, migration `add_account_archived_at`; hand-written, Prisma does not track it) | ✅ 409 `ACCOUNT_NAME_TAKEN` (F-06) |
 | BR-15 type fixed once used | — | ✅ `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS` (F-06) |
-| BR-16 archived accounts | — | ✅ `ACCOUNT_ARCHIVED` in `POST /api/transactions` and opening-balance `PUT`; `ACCOUNT_NOT_EMPTY` when archiving a non-zero CASH/LOAN account (F-06) |
+| BR-16 archived accounts | — | ✅ `ACCOUNT_ARCHIVED` in `POST /api/transactions` and opening-balance `PUT`; `ACCOUNT_NOT_EMPTY` when archiving a non-zero CASH/LOAN account (F-06); an edit may keep an archived account the transaction already uses (F-12) |
+| BR-17 voided transactions | `voidedAt` column (migration `add_transaction_void_and_update`) | ✅ skipped by `computeBalances`; `voidedAt: null` in history (unless `includeVoided=true`) and report queries; 400 `TRANSACTION_VOIDED` on edit, void or star (F-12) |
 | Cannot delete an account in use | ✅ `ON DELETE RESTRICT` | ✅ 409 `ACCOUNT_IN_USE` (F-06) |
+| Concurrent writes (S3-06) | row locks `SELECT … FOR UPDATE` | ✅ `lockAccounts` (`transactionWrite.ts`): every write locks the user's affected account rows in ascending id order before reading balances or `archivedAt` — transaction saves, edits and voids (after locking the transaction row), archive and opening balance (`accounts.routes.ts`). One lock order, so no deadlock cycle. Every write `$transaction` uses `WRITE_TRANSACTION_OPTIONS` (`prisma.ts`, 30 s wait and timeout), so queued writes succeed or get their real 400 instead of a 500 |
+| Large ledgers (S3-06) | — | ✅ Balances, report lines and exports read transactions and lines in two flat queries joined in code (no nested `IN (…)` list, which PostgreSQL rejected from about 10,000 transactions) |
 
 Services validate **first** so users get a clear 400; the database constraints are the last line of defence.
 CHECK constraints are written by hand in the migration SQL because Prisma cannot declare them; Prisma does
@@ -214,7 +225,8 @@ not track them, so later migrations leave them in place.
 
 ## 4. Balance rules
 
-Balances are **computed** from the opening balance plus transaction effects; they are never stored.
+Balances are **computed** from the opening balance plus transaction effects; they are never stored. Voided
+transactions (F-12, BR-17) have no effect at all.
 Each account's balance means:
 
 | `type` | Balance means | Shown as |
@@ -283,7 +295,7 @@ Recorded in `docs/sprints/sprint-1/F-04-transactions.md` §8:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `ALLOCATION_MISMATCH`, `INVALID_ACCOUNT_TYPE`, `SELF_DISABLE_NOT_ALLOWED`, `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS`, `ACCOUNT_ARCHIVED`, `ACCOUNT_NOT_EMPTY` (F-06), `INSUFFICIENT_FUNDS` (L7-01) |
+| 400 | `VALIDATION_ERROR`, `ALLOCATION_MISMATCH`, `INVALID_ACCOUNT_TYPE`, `SELF_DISABLE_NOT_ALLOWED`, `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS`, `ACCOUNT_ARCHIVED`, `ACCOUNT_NOT_EMPTY` (F-06), `INSUFFICIENT_FUNDS` (L7-01), `TRANSACTION_VOIDED` (F-12), `INVALID_CURRENT_PASSWORD` (F-14) |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
 | 403 | `FORBIDDEN`, `ACCOUNT_DISABLED` |
 | 404 | `NOT_FOUND` |
@@ -298,7 +310,8 @@ New codes are added to `server/src/lib/errors.ts` **and** this table in the same
 |---|---|---|---|---|
 | POST | `/api/auth/login` | anonymous | A | S1-05 |
 | POST | `/api/auth/logout` | any logged in | A | S1-05 |
-| GET | `/api/auth/me` | any logged in | A | S1-05 |
+| GET | `/api/auth/me` | any logged in | A | S1-05, S3-05 (#87) |
+| POST | `/api/auth/change-password` | any logged in | A | S3-05 (#87) |
 | GET | `/api/admin/users` | ADMIN | A | S1-07 |
 | PATCH | `/api/admin/users/:id` | ADMIN | A | S1-07 |
 | GET | `/api/accounts` | USER | B | S1-11 |
@@ -310,10 +323,14 @@ New codes are added to `server/src/lib/errors.ts` **and** this table in the same
 | POST | `/api/transactions` | USER | B | S1-12 |
 | GET | `/api/transactions` | USER | B / A | S1-13, S2-05 (#70), S2-06 (#71) |
 | GET | `/api/transactions/:id` | USER | B | S1-13 |
+| PUT | `/api/transactions/:id` | USER | B | S3-03 (#85) |
+| DELETE | `/api/transactions/:id` (void) | USER | B | S3-03 (#85) |
 | PATCH | `/api/transactions/:id/favorite` | USER | A | S2-06 (#71) |
 | GET | `/api/summary` | USER | B | S1-13 |
 | GET | `/api/reports/monthly` | USER | B | S3-02 (#84) |
 | GET | `/api/reports/category-breakdown` | USER | B | S3-02 (#84) |
+| GET | `/api/export/transactions.csv` | USER | A | S3-04 (#86) |
+| GET | `/api/export/backup.json` | USER | A | S3-04 (#86) |
 | GET | `/api/health` | anonymous | shared | S1-01 |
 | GET | `/api/ready` | anonymous | shared | L5-02 |
 | POST | `/api/test/login-as` | **test only** (`NODE_ENV=test`) | shared | S1-01 |
@@ -329,7 +346,8 @@ rename or remove anything below without a PR reviewed by both members.
 |---|---|---|---|
 | `POST /api/auth/login` | `{ username, password }` | `200 { id, username, role }` + cookie | 400 `VALIDATION_ERROR`, 401 `INVALID_CREDENTIALS`, 403 `ACCOUNT_DISABLED` |
 | `POST /api/auth/logout` | — | `204` | 401 |
-| `GET /api/auth/me` | — | `200 { id, username, role }` | 401 |
+| `GET /api/auth/me` | — | `200 { id, username, role, sessionStartedAt, sessionExpiresAt }` | 401 |
+| `POST /api/auth/change-password` | `{ currentPassword, newPassword }` | `200 { id, username, role }` + regenerated cookie (`loginAt` preserved; other sessions revoked) | 400 `VALIDATION_ERROR` / `INVALID_CURRENT_PASSWORD`, 401 |
 
 **Admin**
 
@@ -371,6 +389,7 @@ POST /api/transactions
 Transaction = {
   "id": 12, "kind": "PAYMENT", "date": "2026-11-03", "totalAmount": 150000,
   "note": "Dinner and groceries", "isFavorite": false,
+  "voidedAt": null, "updatedAt": "2026-11-03T10:00:00.000Z",          // F-12
   "source": { "id": 2, "name": "Credit Card" },
   "lines": [ { "accountId": 7, "name": "Dining", "amount": 90000 },
              { "accountId": 8, "name": "Groceries", "amount": 60000 } ]
@@ -379,9 +398,11 @@ Transaction = {
 
 | Endpoint | Success | Errors |
 |---|---|---|
-| `GET /api/transactions` (optional `?startDate=&endDate=&accountId=&kind=&q=&sort=&favorite=true`) | `200 { transactions: Transaction[], truncated: boolean }` (default `date_desc`, tie by `id`; max 500 rows per F-09; `truncated: true` if > 500 matched) | 400 `VALIDATION_ERROR`, 401, 403 |
-| `GET /api/transactions/:id` | `200 { transaction: Transaction }` | 401, 403, 404 |
-| `PATCH /api/transactions/:id/favorite` (`{ isFavorite: boolean }`) | `200 { transaction: Transaction }` | 400 `VALIDATION_ERROR`, 401, 403, 404 |
+| `GET /api/transactions` (optional `?startDate=&endDate=&accountId=&kind=&q=&sort=&favorite=true&includeVoided=true`) | `200 { transactions: Transaction[], truncated: boolean }` (default `date_desc`, tie by `id`; max 500 rows per F-09; `truncated: true` if > 500 matched; voided rows only with `includeVoided=true`) | 400 `VALIDATION_ERROR`, 401, 403 |
+| `GET /api/transactions/:id` | `200 { transaction: Transaction }` (voided ones too) | 401, 403, 404 |
+| `PATCH /api/transactions/:id/favorite` (`{ isFavorite: boolean }`) | `200 { transaction: Transaction }` | 400 `VALIDATION_ERROR`, 400 `TRANSACTION_VOIDED` (F-12), 401, 403, 404 |
+| `PUT /api/transactions/:id` (F-12; body as `POST`, same `kind`) | `200 { transaction: Transaction }` | 400 `VALIDATION_ERROR` (incl. kind change) \| `ALLOCATION_MISMATCH` \| `INVALID_ACCOUNT_TYPE` \| `ACCOUNT_ARCHIVED` \| `INSUFFICIENT_FUNDS` \| `TRANSACTION_VOIDED`, 401, 403, 404 |
+| `DELETE /api/transactions/:id` (F-12 void) | `200 { transaction: Transaction }` with `voidedAt` set, `isFavorite: false` | 400 `TRANSACTION_VOIDED` \| `INSUFFICIENT_FUNDS`, 401, 403, 404 |
 
 **Summary**
 
@@ -413,7 +434,21 @@ GET /api/reports/category-breakdown?startDate=2026-11-01&endDate=2026-11-30&type
 → 400 VALIDATION_ERROR · 401 · 403
 ```
 
-Only INCOME / EXPENSE lines count, by transaction date (BR-08). `share` is in basis points (10,000 = 100 %).
+Only INCOME / EXPENSE lines of non-voided transactions count, by transaction date (BR-08, BR-17). `share` is in basis points (10,000 = 100 %).
+
+**Export (F-13, `docs/sprints/sprint-3/F-13-export.md`)**
+
+```
+GET /api/export/transactions.csv?<F-09/F-10/F-12 params>   // limit 10,000 transactions; RFC 4180 + UTF-8 BOM + formula guard
+→ 200 text/csv; charset=utf-8 · attachment filename="ymom-transactions-<range|all>.csv"
+
+GET /api/export/backup.json                                 // limit 10,000 transactions; includes voided rows, no userId/hash
+→ 200 application/json; charset=utf-8 · attachment filename="ymom-backup.json"
+  { "format": "ymom-backup", "version": 1, "exportedAt": "<ISO>", "username": "alice",
+    "accounts": [ { "id", "name", "type", "subtype", "openingBalance", "openingDate", "archived", "balance" } ],
+    "transactions": [ { "id", "kind", "date", "sourceAccountId", "totalAmount", "note", "isFavorite", "voidedAt", "lines": [{ "accountId", "amount" }] } ] }
+→ 400 VALIDATION_ERROR · 401 · 403
+```
 
 ---
 

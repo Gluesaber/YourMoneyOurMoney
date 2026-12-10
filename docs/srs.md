@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Software Requirements Specification (SRS)
 
-> **Document Version:** 1.2.0  
-> **Date:** 2026-11-24  
-> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10, FR-HST-04, FR-AUTH-07 (F-12…F-14) specified for Sprint 3, not yet implemented  
+> **Document Version:** 1.4.0  
+> **Date:** 2026-12-09  
+> **Status:** Baseline with approved revisions: Sprint 1 accepted (`v0.1.0`); Sprint 2 FRs (FR-ACC-06, FR-TX-03, FR-TX-07…09, FR-HST-03) and BR-15/16 implemented (S2-07); BR-14 approved 2026-11-24 (Lab 7 L7-01, #64) and implemented; FR-SUM-04 (F-11 reports) implemented; both released in `v0.3.0-rc.1` (`65538ae`); FR-TX-10 and BR-17 (F-12) implemented (S3-03, #85); FR-HST-04 (F-13) implemented (S3-04, #86); FR-AUTH-07 (F-14) implemented (S3-05, #87); all requirements verified in the S3-06 final candidate run, with NFR-PERF-01/02 measured below target at the stated load (traceability §5)  
 > **Project Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)  
 > **Authors:** Track A (Identity & Administration) & Track B (Ledger & Reporting)
 
@@ -109,11 +109,12 @@ A client without an active, valid session cookie.
 
 ---
 
-## 4. Business Rules (BR-01 through BR-16)
+## 4. Business Rules (BR-01 through BR-17)
 
 The system enforces the business rules below across the service layer and database schema. BR-01 … BR-13 come from
 Sprint 1; BR-15 and BR-16 were added by F-06 in Sprint 2 (#67). BR-14 was added by the Lab 7 change request L7-01
-(#64, approved by the TA on 2026-11-24); it replaces the Sprint 1 decision that a Cash balance may go negative.
+(#64, approved by the TA on 2026-11-24); it replaces the Sprint 1 decision that a Cash balance may go negative. BR-17 was
+added by F-12 in Sprint 3 (#85); BR-14 also applies to edits and voids.
 
 | ID | Rule Statement | Enforcing Layer | Error Code & Status | Rationale |
 |---|---|---|---|---|
@@ -130,9 +131,10 @@ Sprint 1; BR-15 and BR-16 were added by F-06 in Sprint 2 (#67). BR-14 was added 
 | **BR-11** | The source account cannot appear as one of its own allocation lines. | Service (`ledger.ts`) | 400 `VALIDATION_ERROR` | An account cannot allocate funds to itself within the same transaction. |
 | **BR-12** | Only `CASH`, `LOAN_TAKEN`, and `LOAN_GIVEN` accounts have opening balances. | Database CHECK constraint & Service | 400 `INVALID_ACCOUNT_TYPE` | Nominal accounts (`INCOME`, `EXPENSE`) accumulate period transactions only; no initial equity. |
 | **BR-13** | A transaction is saved all-or-nothing; a rejected transaction changes no balance. | Database Transaction (`prisma.$transaction`) | Handled via Rollback | Eliminates partial writes or orphaned records upon validation or database failures. |
-| **BR-14** | A new transaction must not leave any CASH account it decreases (the PAYMENT source, or a CASH line of a RECEIVE) with a balance below 0; balance = opening balance + every recorded transaction, whatever its date. LOAN_TAKEN accounts have no limit. (Lab 7, L7-01) | Service (`ledger.ts` `checkCashFunds`) inside the save transaction, decreased CASH rows locked | 400 `INSUFFICIENT_FUNDS` | Cash accounts are money the user holds and the product has no overdraft facility; replaces the Sprint 1 "overdraft allowed" decision. |
+| **BR-14** | A new transaction must not leave any CASH account it decreases (the PAYMENT source, or a CASH line of a RECEIVE) with a balance below 0; balance = opening balance + every recorded, non-voided transaction, whatever its date. LOAN_TAKEN accounts have no limit. An edit or void must not leave a CASH account it lowers below 0, using the ledger without the old version (F-12). (Lab 7, L7-01) | Service (`ledger.ts` `checkCashFunds`; `checkCashCorrection` for edits and voids) inside the save transaction, affected rows locked | 400 `INSUFFICIENT_FUNDS` | Cash accounts are money the user holds and the product has no overdraft facility; replaces the Sprint 1 "overdraft allowed" decision. |
 | **BR-15** | An account's `type` and `subtype` cannot change once any transaction uses it (as source or line). (F-06) | Service (`accounts.routes.ts`) | 400 `CANNOT_CHANGE_ACCOUNT_TYPE_WITH_TRANSACTIONS` | Changing the type would silently change the meaning and balance effect of recorded transactions. |
-| **BR-16** | An archived account takes no new transactions and no opening-balance change; a CASH / LOAN account can be archived only when its balance is 0. (F-06) | Service (`accounts.routes.ts`, `transactions.routes.ts`) | 400 `ACCOUNT_ARCHIVED` / `ACCOUNT_NOT_EMPTY` | Archiving hides an account from new entries without losing history, and never hides money or debt. |
+| **BR-16** | An archived account takes no new transactions and no opening-balance change; a CASH / LOAN account can be archived only when its balance is 0. (F-06) | Service (`accounts.routes.ts`, `transactionWrite.ts`) | 400 `ACCOUNT_ARCHIVED` / `ACCOUNT_NOT_EMPTY` | Archiving hides an account from new entries without losing history, and never hides money or debt. |
+| **BR-17** | A voided transaction stays in history (with its void time) but counts towards no balance, summary, report or export total; it cannot be edited, voided again or starred, and it still counts as using its accounts. (F-12) | Service (`computeBalances` skips voided rows; `transactionQuery.ts` and `reports.routes.ts` filter `voidedAt: null`; `transactionWrite.ts`) | 400 `TRANSACTION_VOIDED` | Corrections keep an audit trail instead of deleting what was entered; re-entering is done with Duplicate (F-10). |
 
 ---
 
@@ -179,14 +181,15 @@ Sprint 1; BR-15 and BR-16 were added by F-06 in Sprint 2 (#67). BR-14 was added 
 - **Actor:** System.
 
 #### FR-AUTH-07: Password Modification and Account Security (Sprint 3) [Added by Team]
-- **Description:** An authenticated user or administrator can update their own account password by verifying their current password and providing a new valid password (`POST /api/auth/change-password`). *(Team addition: self-service password change, see Decision Log DL-09).*
+- **Description:** An authenticated user or administrator can view their session start/expiry timestamps (`GET /api/auth/me`: `sessionStartedAt`, `sessionExpiresAt`) and update their own account password (`POST /api/auth/change-password`) on `/profile` by verifying their current password and supplying a new password of 8–128 non-whitespace characters different from the current one. On success, `User.passwordHash` is updated (bcryptjs cost 10), every other active session row for that user in PostgreSQL is revoked, and the current session ID is regenerated while preserving `loginAt` (keeping the 24-hour session lifetime). *(Team addition: self-service password change, see Decision Log DL-09; contract `docs/sprints/sprint-3/F-14-password-change.md`).*
 - **Actor:** User, Administrator.
 - **Business Rules:** BR-06.
-- **Target Sprint:** Sprint 3.
-- **Outputs:** HTTP 200 OK.
+- **Target Sprint:** Sprint 3 (Feature F-14, S3-05 #87). Implemented.
+- **Outputs:** HTTP 200 `{ id, username, role }` with regenerated session cookie.
 - **Error Handling:**
-  - Incorrect current password → 401 `INVALID_CREDENTIALS`.
-  - Non-conforming new password → 400 `VALIDATION_ERROR`.
+  - Unauthenticated request → 401 `UNAUTHENTICATED`.
+  - Incorrect current password → 400 `INVALID_CURRENT_PASSWORD`.
+  - Non-conforming new password or equal to current → 400 `VALIDATION_ERROR`.
 
 
 ---
@@ -360,10 +363,11 @@ Sprint 1; BR-15 and BR-16 were added by F-06 in Sprint 2 (#67). BR-14 was added 
 - **Target Sprint:** Sprint 2 (Feature F-08). The overdraft case (lending/repaying more than the Cash balance) belongs to BR-14 and is verified by L7-01 (#64).
 
 #### FR-TX-10: Transaction Modification and Voiding (Sprint 3)
-- **Description:** A User can edit transaction metadata and allocation lines (`PUT /api/transactions/:id`) or void/delete a transaction (`DELETE /api/transactions/:id`) with atomic balance recalculation and validation rollback.
+- **Description:** A User can edit a recorded transaction — date, note, total, source and allocation lines, same kind — (`PUT /api/transactions/:id`, full replacement validated like a new transaction) or void it (`DELETE /api/transactions/:id`). A voided transaction stays in history marked Voided (shown with `includeVoided=true`) and leaves every balance, summary and report immediately; it cannot be edited, voided again or starred (400 `TRANSACTION_VOIDED`). Changing the kind is rejected (void and re-enter instead). Another user's, a missing or a non-numeric id → 404; ADMIN 403; anonymous 401. Every change is all-or-nothing. Contract: `docs/sprints/sprint-3/F-12-edit-void.md`.
 - **Actor:** User.
-- **Business Rules:** BR-01, BR-02, BR-04, BR-11, BR-13.
-- **Target Sprint:** Sprint 3.
+- **Business Rules:** BR-01, BR-02, BR-04, BR-05, BR-09, BR-10, BR-11, BR-13, BR-14, BR-16, BR-17.
+- **User interface (F-12):** Edit and Void (with a confirmation) on the transaction detail page; the transaction form in edit mode at `/transactions/:id/edit`; "Voided" badge and "Show voided" filter in History.
+- **Target Sprint:** Sprint 3 (Feature F-12, S3-03 #85). Implemented.
 
 
 ---
@@ -439,10 +443,10 @@ Sprint 1; BR-15 and BR-16 were added by F-06 in Sprint 2 (#67). BR-14 was added 
 - **Target Sprint:** Sprint 2 (Feature F-09).
 
 #### FR-HST-04: Data Export in CSV and JSON Formats (Sprint 3) [Added by Team]
-- **Description:** A User can export their transaction records and summary balances in CSV and JSON formats for offline archiving.
+- **Description:** A User can download their own filtered transaction history as an RFC 4180 CSV with UTF-8 BOM (`GET /api/export/transactions.csv`, reusing F-09/F-10/F-12 filters, OWASP formula-injection guard on text cells, both `amount_thb` and `amount_satang`, and a 10,000-transaction limit) or a complete JSON backup (`GET /api/export/backup.json`) of their accounts with current balances, transactions and lines (including voided transactions, excluding credentials and `userId`). Exported in the UI via **Export CSV** on the History page and **Download backup (JSON)** on the Dashboard. Contract: `docs/sprints/sprint-3/F-13-export.md`.
 - **Actor:** User.
-- **Business Rules:** BR-03, BR-04.
-- **Target Sprint:** Sprint 3.
+- **Business Rules:** BR-03, BR-04, BR-05, BR-17.
+- **Target Sprint:** Sprint 3 (Feature F-13, S3-04 #86). Implemented.
 
 ---
 

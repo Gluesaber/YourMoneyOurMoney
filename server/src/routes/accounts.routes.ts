@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { Prisma, type Account, type AccountSubtype, type AccountType } from "@prisma/client";
-import { getPrisma } from "../prisma.js";
+import { WRITE_TRANSACTION_OPTIONS, getPrisma } from "../prisma.js";
 import { AppError, ErrorCode } from "../lib/errors.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { assertOwned } from "../lib/ownership.js";
@@ -14,6 +14,7 @@ import {
   validateAccountShape,
 } from "../services/accounts.js";
 import { loadLedger } from "../services/userLedger.js";
+import { lockAccounts } from "../services/transactionWrite.js";
 
 // F-03 Accounts and opening balances — docs/sprints/sprint-1/F-03-accounts.md.
 // F-06 Custom account & category management — docs/sprints/sprint-2/F-06-account-management.md.
@@ -134,25 +135,29 @@ accountsRouter.patch(
     if (id === null) throw notFound();
     const body = archiveBody.parse(req.body);
 
-    const prisma = getPrisma();
-    const account = assertOwned(await prisma.account.findUnique({ where: { id } }), userId);
+    // TD-6: lock the account row, then check its balance and archive it in one database transaction, so a
+    // transaction saved at the same moment either lands first (and is counted) or waits and sees the account archived.
+    await getPrisma().$transaction(async (tx) => {
+      await lockAccounts(tx, userId, [id]);
+      const account = assertOwned(await tx.account.findUnique({ where: { id } }), userId);
 
-    if (body.archived && BALANCE_TYPES.includes(account.type)) {
-      const { balance } = await loadAccount(userId, account.id);
-      if (balance !== 0) {
-        throw new AppError(
-          400,
-          ErrorCode.ACCOUNT_NOT_EMPTY,
-          "Only an account with a balance of 0 can be archived.",
-          { balance },
-        ); // R8
+      if (body.archived && BALANCE_TYPES.includes(account.type)) {
+        const balance = (await loadLedger(userId, tx)).balances.get(account.id) ?? 0;
+        if (balance !== 0) {
+          throw new AppError(
+            400,
+            ErrorCode.ACCOUNT_NOT_EMPTY,
+            "Only an account with a balance of 0 can be archived.",
+            { balance },
+          ); // R8
+        }
       }
-    }
 
-    // Archiving twice keeps the first archive time.
-    const archivedAt = body.archived ? (account.archivedAt ?? new Date()) : null;
-    await prisma.account.update({ where: { id: account.id }, data: { archivedAt } });
-    res.json({ account: await loadAccount(userId, account.id) });
+      // Archiving twice keeps the first archive time.
+      const archivedAt = body.archived ? (account.archivedAt ?? new Date()) : null;
+      await tx.account.update({ where: { id: account.id }, data: { archivedAt } });
+    }, WRITE_TRANSACTION_OPTIONS);
+    res.json({ account: await loadAccount(userId, id) });
   }),
 );
 
@@ -186,38 +191,46 @@ accountsRouter.put(
     const body = openingBalanceBody.parse(req.body);
     const id = parseId(req.params.id);
 
-    const prisma = getPrisma();
-    const account = assertOwned(
-      id === null ? null : await prisma.account.findUnique({ where: { id } }),
-      userId,
-    );
-    if (!OPENING_BALANCE_TYPES.includes(account.type)) {
-      throw new AppError(
-        400,
-        ErrorCode.INVALID_ACCOUNT_TYPE,
-        "Only cash and loan accounts can have an opening balance.",
-        { type: account.type },
-      );
-    }
-    // F-06 R7: an archived account never gains a balance.
-    if (account.archivedAt !== null) {
-      throw new AppError(400, ErrorCode.ACCOUNT_ARCHIVED, "Unarchive this account first.", {
-        field: "id",
-        accountId: account.id,
-      });
-    }
-
-    await prisma.account.update({
-      where: { id: account.id },
-      data: {
-        openingBalance: body.openingBalance,
-        openingDate: fromDateOnly(body.openingDate),
-      },
-    });
-
-    res.json({ account: await loadAccount(userId, account.id) });
+    if (id === null) throw notFound();
+    // TD-6: lock the row so an archive at the same moment cannot pass its balance check before this change lands.
+    await getPrisma().$transaction(async (tx) => {
+      await lockAccounts(tx, userId, [id]);
+      const account = assertOwned(await tx.account.findUnique({ where: { id } }), userId);
+      await setOpeningBalance(tx, account, body);
+    }, WRITE_TRANSACTION_OPTIONS);
+    res.json({ account: await loadAccount(userId, id) });
   }),
 );
+
+async function setOpeningBalance(
+  tx: Prisma.TransactionClient,
+  account: Account,
+  body: z.infer<typeof openingBalanceBody>,
+) {
+  if (!OPENING_BALANCE_TYPES.includes(account.type)) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_ACCOUNT_TYPE,
+      "Only cash and loan accounts can have an opening balance.",
+      { type: account.type },
+    );
+  }
+  // F-06 R7: an archived account never gains a balance.
+  if (account.archivedAt !== null) {
+    throw new AppError(400, ErrorCode.ACCOUNT_ARCHIVED, "Unarchive this account first.", {
+      field: "id",
+      accountId: account.id,
+    });
+  }
+
+  await tx.account.update({
+    where: { id: account.id },
+    data: {
+      openingBalance: body.openingBalance,
+      openingDate: fromDateOnly(body.openingDate),
+    },
+  });
+}
 
 function notFound() {
   return new AppError(404, ErrorCode.NOT_FOUND, "Not found.");

@@ -24,6 +24,8 @@ function tx(
     totalAmount: total,
     note: null,
     isFavorite: false,
+    voidedAt: null,
+    updatedAt: "2026-11-22T00:00:00.000Z",
     source: { id: source[0], name: source[1] },
     lines: lines.map(([accountId, name, amount]) => ({ accountId, name, amount })),
   };

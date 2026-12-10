@@ -26,6 +26,9 @@ describe("T-ADM-API-04 (a): unauthenticated requests to protected routes return 
     const checks = [
       await anon.post("/api/auth/logout"),
       await anon.get("/api/auth/me"),
+      await anon
+        .post("/api/auth/change-password")
+        .send({ currentPassword: "x", newPassword: "new-password-123" }),
       await anon.get("/api/accounts"),
       await anon
         .put(`/api/accounts/${aliceBank.id}/opening-balance`)
@@ -40,6 +43,19 @@ describe("T-ADM-API-04 (a): unauthenticated requests to protected routes return 
       await anon.get("/api/transactions"),
       await anon.get("/api/transactions/1"),
       await anon.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      // F-12 (S3-03): edit and void.
+      await anon.put("/api/transactions/1").send({}),
+      await anon.delete("/api/transactions/1"),
+      // F-13 (S3-04): CSV and JSON export.
+      await anon.get("/api/export/transactions.csv"),
+      await anon.get("/api/export/backup.json"),
+      // F-06 (S2-02) and F-11 (S3-02), added to this suite in S3-06 (#88).
+      await anon.post("/api/accounts").send({ name: "Wallet", type: "CASH", subtype: "WALLET" }),
+      await anon.patch(`/api/accounts/${aliceBank.id}`).send({ name: "Renamed" }),
+      await anon.patch(`/api/accounts/${aliceBank.id}/archive`).send({ archived: true }),
+      await anon.delete(`/api/accounts/${aliceBank.id}`),
+      await anon.get("/api/reports/monthly?from=2026-11&to=2026-11"),
+      await anon.get("/api/reports/category-breakdown?startDate=2026-11-01&endDate=2026-11-30"),
       await anon.get("/api/summary"),
     ];
 
@@ -99,6 +115,19 @@ describe("T-ADM-API-04 (c): ADMIN calling any financial route returns 403 FORBID
       await adminAgent.get("/api/transactions"),
       await adminAgent.get("/api/transactions/1"),
       await adminAgent.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      // F-12 (S3-03): edit and void.
+      await adminAgent.put("/api/transactions/1").send({}),
+      await adminAgent.delete("/api/transactions/1"),
+      // F-13 (S3-04): CSV and JSON export.
+      await adminAgent.get("/api/export/transactions.csv"),
+      await adminAgent.get("/api/export/backup.json"),
+      // F-06 (S2-02) and F-11 (S3-02), added to this suite in S3-06 (#88).
+      await adminAgent.post("/api/accounts").send({ name: "Wallet", type: "CASH", subtype: "WALLET" }),
+      await adminAgent.patch(`/api/accounts/${aliceBank.id}`).send({ name: "Renamed" }),
+      await adminAgent.patch(`/api/accounts/${aliceBank.id}/archive`).send({ archived: true }),
+      await adminAgent.delete(`/api/accounts/${aliceBank.id}`),
+      await adminAgent.get("/api/reports/monthly?from=2026-11&to=2026-11"),
+      await adminAgent.get("/api/reports/category-breakdown?startDate=2026-11-01&endDate=2026-11-30"),
       await adminAgent.get("/api/summary"),
     ];
 
@@ -201,6 +230,41 @@ describe("T-ADM-API-04 (d): cross-user financial isolation returns 404 NOT_FOUND
     expect(favBobTx.body).toEqual(favMissingTx.body);
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: bobTxId } })).isFavorite).toBe(false);
 
+    // 5b. (S3-06, #88) Alice cannot edit, void, rename, archive or delete Bob's records: the same 404 as a missing id,
+    // and Bob's rows are unchanged. Alice's reports and exports contain none of Bob's data.
+    const bobTxBefore = await prisma.transaction.findUniqueOrThrow({
+      where: { id: bobTxId },
+      include: { lines: true },
+    });
+    const bobBankBefore = await prisma.account.findUniqueOrThrow({ where: { id: bobBank.id } });
+    const crossUser = [
+      await aliceAgent.put(`/api/transactions/${bobTxId}`).send({
+        kind: bobTxBefore.kind,
+        sourceAccountId: bobTxBefore.sourceAccountId,
+        date: "2026-11-03",
+        totalAmount: 1,
+        lines: [{ accountId: bobTxBefore.lines[0].accountId, amount: 1 }],
+      }),
+      await aliceAgent.delete(`/api/transactions/${bobTxId}`),
+      await aliceAgent.patch(`/api/accounts/${bobBank.id}`).send({ name: "Mine now" }),
+      await aliceAgent.patch(`/api/accounts/${bobBank.id}/archive`).send({ archived: true }),
+      await aliceAgent.delete(`/api/accounts/${bobBank.id}`),
+    ];
+    for (const res of crossUser) {
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe("NOT_FOUND");
+    }
+    expect(
+      await prisma.transaction.findUniqueOrThrow({ where: { id: bobTxId }, include: { lines: true } }),
+    ).toEqual(bobTxBefore);
+    expect(await prisma.account.findUniqueOrThrow({ where: { id: bobBank.id } })).toEqual(bobBankBefore);
+    const aliceReport = await aliceAgent.get("/api/reports/monthly?from=2026-11&to=2026-11").expect(200);
+    expect(aliceReport.body.totals).toEqual({ income: 0, expense: 0, net: 0 });
+    const aliceCsv = await aliceAgent.get("/api/export/transactions.csv").expect(200);
+    expect(aliceCsv.text.trim().split(/\r?\n/)).toHaveLength(1); // header only
+    const aliceBackup = await aliceAgent.get("/api/export/backup.json").expect(200);
+    expect(JSON.parse(aliceBackup.text).transactions).toEqual([]);
+
     // 6. Alice's summary is all zeros, unaffected by Bob's data.
     const aliceSummary = await aliceAgent.get("/api/summary").expect(200);
     expect(aliceSummary.body.totals).toEqual({ income: 0, expense: 0 });
@@ -241,7 +305,19 @@ describe("disabled-user and deleted-user session enforcement across routes (BR-0
       await aliceAgent.get("/api/transactions"),
       await aliceAgent.get("/api/transactions/1"),
       await aliceAgent.patch("/api/transactions/1/favorite").send({ isFavorite: true }),
+      await aliceAgent.get("/api/export/transactions.csv"),
+      await aliceAgent.get("/api/export/backup.json"),
+      await aliceAgent.post("/api/accounts").send({ name: "Wallet", type: "CASH", subtype: "WALLET" }),
+      await aliceAgent.patch(`/api/accounts/${aliceBank.id}`).send({ name: "Renamed" }),
+      await aliceAgent.patch(`/api/accounts/${aliceBank.id}/archive`).send({ archived: true }),
+      await aliceAgent.delete(`/api/accounts/${aliceBank.id}`),
+      await aliceAgent.get("/api/reports/monthly?from=2026-11&to=2026-11"),
+      await aliceAgent.put("/api/transactions/1").send({}),
+      await aliceAgent.delete("/api/transactions/1"),
       await aliceAgent.get("/api/summary"),
+      await aliceAgent
+        .post("/api/auth/change-password")
+        .send({ currentPassword: "x", newPassword: "new-password-123" }),
       await aliceAgent.post("/api/auth/logout"),
     ];
 

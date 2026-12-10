@@ -4,7 +4,7 @@ import { homePathFor, useAuth, type Role } from "./AuthContext.js";
 
 // Integration point 10. Frontend convenience only; the server enforces every permission itself.
 // Logged out → /login. Wrong role → that role's own home page.
-export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -18,8 +18,14 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  if (user.role !== role) {
-    return <Navigate to={homePathFor(user.role)} replace />;
-  }
   return <>{children}</>;
+}
+
+export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+  const { user } = useAuth();
+  return (
+    <RequireAuth>
+      {user && user.role !== role ? <Navigate to={homePathFor(user.role)} replace /> : children}
+    </RequireAuth>
+  );
 }

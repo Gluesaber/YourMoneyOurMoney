@@ -19,6 +19,8 @@ const CARD_TX: Transaction = {
   totalAmount: 150_000,
   note: "Dinner and groceries",
   isFavorite: true,
+  voidedAt: null,
+  updatedAt: "2026-11-22T00:00:00.000Z",
   source: { id: 2, name: "Credit Card" },
   lines: [
     { accountId: 5, name: "Dining", amount: 90_000 },
@@ -92,6 +94,8 @@ describe("Duplicate transaction form (T-FAV-UI-01, T-FAV-UI-02)", () => {
       totalAmount: 50_000,
       note: "Lunch",
       isFavorite: true,
+      voidedAt: null,
+      updatedAt: "2026-11-22T00:00:00.000Z",
       source: { id: 1, name: "Bank" },
       lines: [{ accountId: 5, name: "Dining", amount: 50_000 }],
     };

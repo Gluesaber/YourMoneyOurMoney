@@ -184,6 +184,8 @@ describe("GET /api/auth/me (T-AUTH-API-03)", () => {
       id: alice.id,
       username: "alice",
       role: "USER",
+      sessionStartedAt: expect.any(String),
+      sessionExpiresAt: expect.any(String),
     });
 
     const anonRes = await request(createApp()).get("/api/auth/me");
@@ -268,7 +270,13 @@ describe("credential and response field protection (T-AUTH-SEC-01)", () => {
 
     const meRes = await agent.get("/api/auth/me");
     expect(meRes.status).toBe(200);
-    expect(Object.keys(meRes.body).sort()).toEqual(["id", "role", "username"]);
+    expect(Object.keys(meRes.body).sort()).toEqual([
+      "id",
+      "role",
+      "sessionExpiresAt",
+      "sessionStartedAt",
+      "username",
+    ]);
     expect(meRes.body).not.toHaveProperty("password");
     expect(meRes.body).not.toHaveProperty("passwordHash");
     expect(meRes.body).not.toHaveProperty("isEnabled");
