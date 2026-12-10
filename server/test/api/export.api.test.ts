@@ -457,4 +457,75 @@ describe("F-13 Data export (CSV and JSON)", () => {
       expect(anonRes.body.error.code).toBe("UNAUTHENTICATED");
     }
   });
+
+  it("T-EXP-API-05 (#107): CSV filtered by Dining excludes sibling Groceries lines, while filtering by Credit Card keeps full split", async () => {
+    const alice = await agentAs("alice");
+    const card = (await accountOf("alice", "Credit Card")).id;
+    const dining = (await accountOf("alice", "Dining")).id;
+    const groceries = (await accountOf("alice", "Groceries")).id;
+
+    const splitTx = (
+      await alice
+        .post("/api/transactions")
+        .send({
+          kind: "PAYMENT",
+          sourceAccountId: card,
+          date: "2026-11-03",
+          totalAmount: 150_000,
+          note: "Split meal",
+          lines: [
+            { accountId: dining, amount: 90_000 },
+            { accountId: groceries, amount: 60_000 },
+          ],
+        })
+        .expect(201)
+    ).body.transaction;
+
+    // Filtering by line account (Dining): only the Dining line is exported (no Groceries row).
+    const diningOnlyRes = await alice.get(`/api/export/transactions.csv?accountId=${dining}`);
+    expect(diningOnlyRes.status).toBe(200);
+    const diningRows = parseRfc4180Csv(diningOnlyRes.text);
+    expect(diningRows).toEqual([
+      [
+        "transaction_id",
+        "date",
+        "kind",
+        "source_account",
+        "line_account",
+        "line_account_type",
+        "amount_thb",
+        "amount_satang",
+        "transaction_total_thb",
+        "note",
+        "favorite",
+        "voided",
+      ],
+      [
+        String(splitTx.id),
+        "2026-11-03",
+        "PAYMENT",
+        "Credit Card",
+        "Dining",
+        "EXPENSE",
+        "900.00",
+        "90000",
+        "1500.00",
+        "Split meal",
+        "false",
+        "false",
+      ],
+    ]);
+
+    // Filtering by source account (Credit Card): both split lines stay in the CSV.
+    const bySourceRes = await alice.get(`/api/export/transactions.csv?accountId=${card}`);
+    expect(bySourceRes.status).toBe(200);
+    const bySourceRows = parseRfc4180Csv(bySourceRes.text);
+    expect(bySourceRows).toHaveLength(3);
+    expect(bySourceRows.slice(1).map((r) => r[4])).toEqual(["Dining", "Groceries"]);
+
+    // Unfiltered: both split lines stay in the CSV.
+    const unfilteredRes = await alice.get("/api/export/transactions.csv");
+    expect(unfilteredRes.status).toBe(200);
+    expect(parseRfc4180Csv(unfilteredRes.text)).toHaveLength(3);
+  });
 });

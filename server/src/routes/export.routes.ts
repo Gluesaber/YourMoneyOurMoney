@@ -9,6 +9,7 @@ import {
   MAX_EXPORT_TRANSACTIONS,
   assertExportSize,
   csvFilename,
+  shouldIncludeExportLine,
   toCsv,
   type CsvExportRow,
 } from "../services/export.js";
@@ -40,7 +41,13 @@ exportRouter.get(
     // (T-VOL-API-01, S3-06 #88).
     const linesOf = groupLines(
       await getPrisma().transactionLine.findMany({
-        where: { userId, transaction: where },
+        where: {
+          userId,
+          transaction: where,
+          ...(query.accountId !== undefined
+            ? { OR: [{ accountId: query.accountId }, { transaction: { sourceAccountId: query.accountId } }] }
+            : {}),
+        },
         orderBy: { id: "asc" },
         include: { account: { select: { name: true, type: true } } },
       }),
@@ -50,19 +57,21 @@ exportRouter.get(
       const date = toDateOnly(tx.date);
       const note = tx.note ?? "";
       const voided = tx.voidedAt !== null;
-      return (linesOf.get(tx.id) ?? []).map((line) => ({
-        transactionId: tx.id,
-        date,
-        kind: tx.kind,
-        sourceAccount: tx.sourceAccount.name,
-        lineAccount: line.account.name,
-        lineAccountType: line.account.type,
-        amountSatang: line.amount,
-        transactionTotalSatang: tx.totalAmount,
-        note,
-        favorite: tx.isFavorite,
-        voided,
-      }));
+      return (linesOf.get(tx.id) ?? [])
+        .filter((line) => shouldIncludeExportLine(tx.sourceAccountId, line.accountId, query.accountId))
+        .map((line) => ({
+          transactionId: tx.id,
+          date,
+          kind: tx.kind,
+          sourceAccount: tx.sourceAccount.name,
+          lineAccount: line.account.name,
+          lineAccountType: line.account.type,
+          amountSatang: line.amount,
+          transactionTotalSatang: tx.totalAmount,
+          note,
+          favorite: tx.isFavorite,
+          voided,
+        }));
     });
 
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
