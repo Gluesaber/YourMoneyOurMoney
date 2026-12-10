@@ -86,3 +86,16 @@ export function csvFilename(startDate?: string, endDate?: string): string {
   if (!startDate && !endDate) return "ymom-transactions-all.csv";
   return `ymom-transactions-${startDate ?? "all"}_${endDate ?? "all"}.csv`;
 }
+
+// F-13 (#107): when filtering CSV by accountId, keep a line if it belongs to that account or if
+// the transaction's source account is that account (preserves full splits for Bank/Card filters
+// while keeping category filters like Dining free of sibling split lines).
+export function shouldIncludeExportLine(
+  sourceAccountId: number,
+  lineAccountId: number,
+  filterAccountId?: number,
+): boolean {
+  return (
+    filterAccountId === undefined || sourceAccountId === filterAccountId || lineAccountId === filterAccountId
+  );
+}
