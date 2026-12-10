@@ -144,6 +144,14 @@ only): server, client, E2E, lint, format, both typechecks and the client build �
 tables in `docs/sprints/sprint-3/test-results.md`. Every **Pass** in this matrix holds on this code. Checked at the
 release, not here: NFR-REL-01 (data after redeploy) and the live post-deploy checks; not run: NFR-COMP-01 Firefox / Edge.
 
+**UAT fix #107 (`D-107`, 2026-12-11)** on `Issue-107` (RED `24019c2`, base `Sprint-3/staging` @ `c8abf8f`, GREEN `800c88c`):
+CSV export filtered by a line `accountId` (e.g. Dining) now excludes sibling split lines (Groceries) while keeping full
+splits when filtered by a transaction's source account (`shouldIncludeExportLine` in `server/src/services/export.ts` and
+flat line filter in `server/src/routes/export.routes.ts`). RED: `server typecheck` and `export.unit.test.ts` failed
+(missing `shouldIncludeExportLine`). GREEN verified on `Issue-107` (local PostgreSQL review run + CI): server 35 / 35
+files (375 / 375, incl. `T-EXP-API-05` and `T-VOL-API-01`), client 21 / 21 files (128 / 128), `CI test-and-docker` & `CI
+e2e`, lint · format · types · builds clean; awaits `v1.0.1` deploy and CPMS UAT-08 re-test.
+
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
 Result column: **Pass** = automated tests passing in the run above; **Partial** = only part of the measure is verified;
@@ -197,7 +205,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **FR-HST-01** | Transaction history feed (newest first) | BR-04 | F-05 | 1 | AC-HST-01 | T-HST-API-01, T-HST-UI-01, T-SUM-E2E-01 | **Pass** |
 | **FR-HST-02** | Transaction detail retrieval by ID | BR-04 | F-05 | 1 | AC-HST-02 | T-HST-API-02, T-HST-UI-01, T-HST-UI-03 (#59), S1-15 access E2E | **Pass** |
 | **FR-HST-03** | Transaction search and date filtering | BR-04, BR-05 | F-09 | 2 | AC-HST-04..08 | T-HST-UNIT-01, T-HST-UNIT-02, T-HST-API-04..09, T-HST-UI-02, T-HST-E2E-01 | **Pass** (S2-05, #70) |
-| **FR-HST-04** | Data export in CSV and JSON formats [Added by Team] | BR-03, BR-04, BR-05, BR-17 | F-13 | 3 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..04, T-EXP-UI-01, T-EXP-E2E-01; T-VOL-API-01 (10,000-transaction limit, S3-06) | **Pass** (S3-04, #86; S3-06 final run) |
+| **FR-HST-04** | Data export in CSV and JSON formats [Added by Team] | BR-03, BR-04, BR-05, BR-17 | F-13 | 3 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..05, T-EXP-UI-01, T-EXP-E2E-01; T-VOL-API-01 (10,000-transaction limit, S3-06) | **Pass** (S3-04, #86; S3-06 final run; #107 / `D-107`) |
 | **FR-SYS-01** | Standardized error envelope `{ error: ... }` | — | Platform | 1 | AC-SYS-01 | errors unit tests, client `api()` tests | **Pass** |
 | **FR-SYS-02** | System health probe endpoint (`/api/health`) | — | Platform | 1 | AC-SYS-02 | harness API tests (health) | **Pass** |
 
@@ -219,7 +227,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **F-10** | Favorite & Duplicate Transactions | 2 | Track A (Jirawat) | FR-TX-07, FR-TX-08 | BR-04, BR-05, BR-13 | AC-FAV-01..06 | T-FAV-API-01..03, T-FAV-UNIT-01, T-FAV-UI-01..03, T-FAV-E2E-01, T-ADM-API-04 | **Pass** (S2-06, #71; full run at `a8d6b06`, S2-07) |
 | **F-11** | Financial Reports & Periodic Spending Summaries | 3 | Track B (Harit) | FR-SUM-04 | BR-03, BR-04, BR-05, BR-08 | AC-REP-01..05 | T-REP-UNIT-01..03, T-REP-API-01..04, T-REP-UI-01, T-REP-E2E-01 | **Pass** (S3-02, #84) |
 | **F-12** | Transaction Editing, Voiding & Audit Corrections | 3 | Track B (Harit) | FR-TX-10, FR-TX-01, FR-TX-02, FR-TX-05 | BR-01, BR-02, BR-04, BR-11, BR-13, BR-14, BR-16, BR-17 | AC-VOID-01..06 | T-VOID-UNIT-01, T-VOID-API-01..06, T-VOID-DB-01, T-VOID-UI-01, T-VOID-E2E-01 | **Pass** (S3-03, #85) |
-| **F-13** | Data Export (CSV & JSON) [Added by Team] | 3 | Track A (Jirawat) | FR-HST-04 | BR-03, BR-04, BR-05, BR-17 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..04, T-EXP-UI-01, T-EXP-E2E-01 | **Pass** (S3-04, #86) |
+| **F-13** | Data Export (CSV & JSON) [Added by Team] | 3 | Track A (Jirawat) | FR-HST-04 | BR-03, BR-04, BR-05, BR-17 | AC-EXP-01..06 | T-EXP-UNIT-01..03, T-EXP-API-01..05, T-EXP-UI-01, T-EXP-E2E-01 | **Pass** (S3-04, #86; #107 / `D-107`) |
 | **F-14** | User Profile & Security Settings [Added by Team] | 3 | Track A (Jirawat) | FR-AUTH-07, FR-AUTH-06 | BR-06 | AC-PROF-01..06 | T-PROF-API-01..05, T-PROF-SEC-01, T-PROF-UI-01, T-PROF-E2E-01 | **Pass** (S3-05, #87) |
 
 ---
@@ -370,7 +378,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | T-E2E-RESPONSIVE-01 (S3-06, NFR-COMP-02) | `e2e/responsive.spec.ts` |
 | T-PERF-BENCH-01, T-DB-INDEX-01 (S3-06, NFR-PERF-01/02; run by hand) | `server/test/perf/bench.ts`, `server/test/perf/db-index.ts` |
 | T-EXP-UNIT-01..03 (F-13) | `server/test/unit/export.unit.test.ts` |
-| T-EXP-API-01..04 (F-13) | `server/test/api/export.api.test.ts` (export routes also in `server/test/api/access.api.test.ts`) |
+| T-EXP-API-01..05 (F-13) | `server/test/api/export.api.test.ts` (export routes also in `server/test/api/access.api.test.ts`) |
 | T-EXP-UI-01 (F-13) | `client/test/history.test.tsx`, `client/test/dashboard.test.tsx` |
 | T-EXP-E2E-01 (F-13) | `e2e/export.spec.ts` |
 | T-PROF-API-01..05, T-PROF-SEC-01 (F-14) | `server/test/api/profile.api.test.ts` (change-password also in `server/test/api/access.api.test.ts`) |
