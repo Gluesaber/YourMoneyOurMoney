@@ -176,6 +176,11 @@ fixed). NFR-PERF-01/02 were measured and miss their targets at the SRS load (rec
 redeploy (NFR-REL-01), tag `v1.0.0`, the independent UAT re-test by CPMS, the demonstration video and the final report.
 Remaining debt after the release: TD-3, TD-5, TD-7, TD-8, TD-9 (`docs/change-register.md`).
 
+**Status at the final release (11 Dec 2026):** `v1.0.0` released and deployed 10 Dec (#105, `1bbea24`); the CPMS UAT
+re-test found one Minor defect (#107, D-107), fixed test-first (#108) and released as `v1.0.1` (#109, `5382558`,
+`ymom-00013-jm6`); CPMS re-tested it and accepted `v1.0.1` (#106). NFR-REL-01 passed after both redeploys
+(`docs/sprints/sprint-3/evidence.md` §6). Left: the demonstration video and the final report.
+
 | Date | Change | Reason |
 |---|---|---|
 | 4 Nov 2026 | Baseline plan | S1-09 |
@@ -192,3 +197,4 @@ Remaining debt after the release: TD-3, TD-5, TD-7, TD-8, TD-9 (`docs/change-reg
 | 3 Dec 2026 | TD-1 (E2E in CI) and TD-2 (BR-14 concurrency test) moved from the F-12 PR to S3-06 | F-12 was ready; both are hardening work |
 | 9 Dec 2026 | UI theme update (#102) added to Sprint 3, reviewed PR without its own Issue (register CR-15) | Client-only polish before the final release; also fixed the 360 px header (CR-12) |
 | 9 Dec 2026 | NFR-PERF-01/02 reported as measured **Fail** with debt TD-7…TD-9 instead of redesigning the ledger | The redesign (stored or SQL-aggregated balances) is too large to do safely before 13 Dec |
+| 11 Dec 2026 | Final release is `v1.0.1`, not `v1.0.0` | The CPMS UAT re-test of `v1.0.0` found D-107 (#107); fixed and re-tested before the deadline instead of shipping it as a limitation |

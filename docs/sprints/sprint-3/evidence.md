@@ -1,8 +1,8 @@
 # Sprint 3 — Final Delivery Evidence and Index
 
 > Source for the Sprint 3 parts of the Final Delivery PDF and an index of where they live in the repository.
-> **Code tested:** `Sprint-3/staging` @ `bf3d0ef` (see `test-results.md`) · **Final release:** recorded in §6 after the
-> release PR is merged and deployed · Times are Asia/Bangkok (UTC+7).
+> **Code tested:** `Sprint-3/staging` @ `bf3d0ef` (see `test-results.md`) · **Final release:** `v1.0.1` @ `5382558`,
+> Cloud Run `ymom-00013-jm6` (§6) · Times are Asia/Bangkok (UTC+7).
 
 ## 1. Index
 
@@ -53,9 +53,36 @@ behaviour) comes before the GREEN commit in each PR, with the runs kept in the P
 
 ## 6. Final release
 
-Recorded after the release PR `Sprint-3/staging → main` is merged and deployed: release PR, `main` commit, tag `v1.0.0`,
-Deploy demo run, Cloud Run revision, smoke test, post-deploy checks and the data read back after the redeploy
-(NFR-REL-01). The record goes to `Sprint-3/staging` only, so `main` stays at the tagged release.
+Both releases went through a reviewed release PR `Sprint-3/staging → main`; each push to `main` ran Deploy demo, which
+reruns the full CI regression on the release commit, builds the image, runs the migration job, deploys and smoke-tests.
+This record goes to `Sprint-3/staging` only, so `main` stays at the tagged release. URL:
+https://ymom-ck76twbqbq-as.a.run.app.
+
+| | `v1.0.0` | `v1.0.1` (final) |
+|---|---|---|
+| Release PR | #105 (merged 10 Dec) | #109 (merged 11 Dec), fix from #108 |
+| `main` commit · tag | `1bbea24` · `v1.0.0` | `5382558` · `v1.0.1` |
+| Deploy demo run | 48466540303 | 48621468427 |
+| Migration execution | `ymom-migrate-lwsc9` | `ymom-migrate-br7kz` (no new migration) |
+| Cloud Run revision (100 % traffic) | `ymom-00012-7m2` | `ymom-00013-jm6` |
+| CI on the release commit | server 373 / 373, client 128 / 128, E2E 17 / 17 | server 375 / 375, client 128 / 128, E2E 17 / 17 |
+| Smoke test | health, ready, `/` PASS; login SKIP (TD-3) | health, ready, `/` PASS; login SKIP (TD-3) |
+| Data after the redeploy (NFR-REL-01) | PASS: marker #24 "REL-01 marker 10 Dec" (Salary 1.00) and alice's Dashboard identical before (01:03, on `v0.3.0-rc.2`) and after (11:33) | PASS: #24 unchanged; Dashboard (11 Dec 16:27) matches the last values recorded before the deploy (CPMS UAT-07, #106): Bank 123,630.99, Wallet D2 10.00, Credit Card 10.00, income 124,051.00, expense 10,420.01 |
+
+**Post-deployment checks on the live release** (Jirawat, 10 Dec, on `v1.0.0`): journeys J1–J4, 360 px, BR-14 refusal and
+access checks — all PASS; screenshots in the final report, Part A. The only code change in `v1.0.1` is the F-13 export
+filter (D-107).
+
+**Independent UAT re-test by CPMS** (#106; handoff UAT-01…10):
+
+| Version | Tester | Cases | Result |
+|---|---|---|---|
+| `v1.0.0` | phet526 (10 Dec 11:45–12:35) | UAT-01, 02, 04, 06, 09 | 5 PASS |
+| `v1.0.0` | ILoveSiesta (10 Dec 18:15 – 11 Dec 00:40) | UAT-07, 08, 10, 03, 05 | 4 PASS (UAT-10 with an observation), UAT-08 step 1 FAIL Minor → #107 |
+| `v1.0.1` | ILoveSiesta (11 Dec 16:03–16:04) | UAT-08 step 1 | PASS |
+
+Decision: **Accepted** for `v1.0.1` (`5382558`); #107 (D-107) resolved and closed; no open defects. The UAT-10 observation
+(History and admin tables scroll sideways inside their own box at 360 px; the page itself does not) is not a defect.
 
 ## 7. Known limitations
 

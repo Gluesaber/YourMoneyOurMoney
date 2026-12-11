@@ -1,8 +1,8 @@
 # YourMoneyOurMoney — Requirements Traceability Matrix
 
-> **Document Version:** 1.14.0  
-> **Date:** 2026-12-09  
-> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; Sprint 3 F-13 (#86) implemented; Sprint 3 F-14 (#87) implemented; Sprint 3 integration and hardening S3-06 (#101, #102) with the final candidate run on `Sprint-3/staging` @ `bf3d0ef`  
+> **Document Version:** 1.15.0  
+> **Date:** 2026-12-11  
+> **Status:** Sprint 1 verified (S1-15); Lab 6 UAT fixes #60, #59 added; Sprint 2 F-06 (#67), F-07 (#68), F-08 (#69), F-09 (#70), F-10 (#71) implemented; review follow-ups from #73 / #74; Sprint 2 integration run S2-07 (#72); Sprint 3 F-11 (#84) implemented; Lab 7 L7-01 (BR-14) released in `v0.3.0-rc.1` (#64); Deliverable 2 release-candidate run on `65538ae`; Sprint 3 F-12 (#85) implemented; Sprint 3 F-13 (#86) implemented; Sprint 3 F-14 (#87) implemented; Sprint 3 integration and hardening S3-06 (#101, #102) with the final candidate run on `Sprint-3/staging` @ `bf3d0ef`; final release `v1.0.0` (#105) and `v1.0.1` (#109, UAT fix #107) with NFR-REL-01 checked after both redeploys  
 > **Theme:** Theme 7 — Personal Money and Expense Logging (CPE 334)
 
 This document traces requirements → features → sprints → acceptance criteria → tests → results. Acceptance criteria
@@ -150,7 +150,14 @@ splits when filtered by a transaction's source account (`shouldIncludeExportLine
 flat line filter in `server/src/routes/export.routes.ts`). RED: `server typecheck` and `export.unit.test.ts` failed
 (missing `shouldIncludeExportLine`). GREEN verified on `Issue-107` (local PostgreSQL review run + CI): server 35 / 35
 files (375 / 375, incl. `T-EXP-API-05` and `T-VOL-API-01`), client 21 / 21 files (128 / 128), `CI test-and-docker` & `CI
-e2e`, lint · format · types · builds clean; awaits `v1.0.1` deploy and CPMS UAT-08 re-test.
+e2e`, lint · format · types · builds clean. Released in `v1.0.1` (#109, `5382558`, `ymom-00013-jm6`); CPMS re-test of
+UAT-08 step 1 on `v1.0.1` PASS (#106, 11 Dec).
+
+**Final release (2026-12-10 / 11)**: `v1.0.0` — release PR #105, `main` `1bbea24`, Deploy demo run 48466540303,
+`ymom-00012-7m2`; `v1.0.1` — release PR #109, `main` `5382558`, Deploy demo run 48621468427, `ymom-00013-jm6`. Each
+release commit passed the full CI regression before deploying (`v1.0.1`: server 375 / 375, client 128 / 128, E2E 17 / 17)
+and the smoke test (health, ready, `/`; login skipped, TD-3). Every **Pass** in this matrix holds on `v1.0.1`: the only
+code change after the final candidate run is the F-13 export filter (D-107). Record: `docs/sprints/sprint-3/evidence.md` §6.
 
 **ID rule:** an ID means one thing only. IDs reserved for Sprint 2–3 were renumbered in S1-15 where Sprint 1
 contracts had already used the same number (e.g. F-06 planned `AC-ACC-07..09` → `AC-ACC-12..14`).
@@ -305,7 +312,7 @@ owners and dates in `docs/sprints/plan.md` §6.
 | **NFR-SEC-04** | Role-based access enforcement | Wrong role → 403 on every protected route | `requireRole` middleware | T-ADM-API-04 (S3-06: every protected route in the System SDS endpoint map), T-ACC-API-09, T-TX-API-10, T-HST-API-03, requireRole unit tests | **Pass** |
 | **NFR-PERF-01** | API response latency | p95 < 200 ms read, < 250 ms write, < 500 ms auth (up to 50 requests in flight) | Prisma queries; write transactions with `WRITE_TRANSACTION_OPTIONS` | T-PERF-BENCH-01 (`server/test/perf/bench.ts`, 9 Dec, local laptop, 1,000 transactions): 1 in flight — all PASS (reads 12–29 ms, writes 26–46 ms, login 67 ms); 10 in flight — PASS except login 753 ms; 50 in flight — reads 160–342 ms (1 of 3 PASS), writes 382–1,217 ms, login 6,856 ms; 0 errors at every load (T-CONC-API-04) | **Fail** at the SRS load (TD-7, TD-8) |
 | **NFR-PERF-02** | Database query performance | < 50 ms up to 100k records | Indexes `(userId, name)`, `(userId, date)`, `transactionId`, `accountId` | T-DB-INDEX-01 (`server/test/perf/db-index.ts`, 100,000 transactions, median of 5): history page 31 ms, month filter 27 ms, one transaction 4 ms, account by name 1 ms — PASS (history uses `Transaction_userId_date_idx`); account filter 56 ms, 12-month report 147 ms, all balances 452 ms — FAIL; T-VOL-API-01 (no errors at 10,000) | **Fail** (4 of 7 queries meet the target; TD-7, TD-9) |
-| **NFR-REL-01** | Data persistence across restarts | 100% of data survives restart | Cloud SQL (managed PostgreSQL); additive migrations | T-REL-E2E-01: data written before the final release read back after the redeploy (release step) | Planned (checked at the final deploy) |
+| **NFR-REL-01** | Data persistence across restarts | 100% of data survives restart | Cloud SQL (managed PostgreSQL); additive migrations | T-REL-E2E-01: data written before the final release read back after the redeploy (release step) | **Pass** (marker transaction #24 and alice's balances unchanged after the `v1.0.0` redeploy, 10 Dec, and after the `v1.0.1` redeploy, 11 Dec; `evidence.md` §6) |
 | **NFR-REL-02** | Transactional atomicity | 0 partial writes | `prisma.$transaction` | T-TX-API-04 .. T-TX-API-09 | **Pass** |
 | **NFR-REL-03** | Satang accuracy | 0 satang error | integer satang; text-based `toSatang` | T-MONEY-UNIT-01, T-MONEY-UNIT-02, T-SUM-UNIT-02, T-SUM-API-02 | **Pass** |
 | **NFR-COMP-01** | Browser compatibility | Chrome, Firefox, Edge | Playwright projects | Chromium: all E2E (17 / 17, S3-06 final run, and in CI); Firefox / Edge: not run | **Partial** |
